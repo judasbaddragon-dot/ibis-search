@@ -1,0 +1,331 @@
+# Ibis Search
+
+Extensão de Firefox, de código aberto (MIT), para **buscar vídeos com campos separados**: termos no título, termo geral (descrição e autor), exclusões e frase exata. Os resultados aparecem numa aba própria e limpa, e o vídeo toca no **player oficial incorporado**. Funciona no Firefox do computador e do Android. **Não coleta nenhum dado.**
+
+> v1: só a plataforma de vídeos do Google, usando a API de dados oficial (v3) com a **chave do próprio usuário**.
+
+![Tocando no computador](docs/screenshots/app-desktop-tocando.png)
+
+---
+
+## Sumário
+1. [Como funciona, em uma página](#1-como-funciona-em-uma-página)
+2. [Teste do player (o "primeiro passo")](#2-teste-do-player-o-primeiro-passo)
+3. [Arquitetura e decisões](#3-arquitetura-e-decisões)
+4. [O papel de cada arquivo](#4-o-papel-de-cada-arquivo)
+5. [Como a busca é montada](#5-como-a-busca-é-montada)
+6. [Como criar a sua chave de API (Google Cloud)](#6-como-criar-a-sua-chave-de-api-google-cloud)
+7. [Rodar e testar no computador](#7-rodar-e-testar-no-computador)
+8. [Rodar e testar no Android](#8-rodar-e-testar-no-android)
+9. [Empacotar e publicar na loja da Mozilla (AMO)](#9-empacotar-e-publicar-na-loja-da-mozilla-amo)
+10. [Plano B: site estático no GitHub Pages ou Vercel](#10-plano-b-site-estático-no-github-pages-ou-vercel)
+11. [Limites conhecidos](#11-limites-conhecidos)
+12. [Regras da plataforma que o código respeita](#12-regras-da-plataforma-que-o-código-respeita)
+13. [Roteiro (próximas versões)](#13-roteiro-próximas-versões)
+14. [Contato, doação e o que ainda falta](#14-contato-doação-e-o-que-ainda-falta)
+
+---
+
+## 1. Como funciona, em uma página
+
+```
+ [ícone na barra]  ──clique──►  background.js  ──abre──►  src/app.html  (aba própria)
+                                     │                         │
+                                     │ registra regra de rede  │ formulário (4 campos)
+                                     │ (Referer do player)     ▼
+                                     │                  query.js monta o `q`
+                                     │                         ▼
+                                     │                  api.js → search.list (100 un.)
+                                     │                         → videos.list (1 un.)
+                                     │                         ▼
+                                     │                  query.js filtra campo a campo
+                                     │                         ▼
+                                     │                  lista de resultados
+                                     │                         ▼ clique
+                                     └──── Referer ────► player.js cria o <iframe /embed/ID?rel=0>
+                                                               ▼ estado 0 (ENDED)
+                                                        remove o iframe → tela de encerramento
+```
+
+## 2. Teste do player (o "primeiro passo")
+
+**Pergunta:** o player incorporado toca dentro de uma página `moz-extension://` ou aparece o "Erro 153 — erro de configuração do player" (que começou em 2025)?
+
+**Como testei** (3/dez/2026, Firefox 161.0.1 headless no Linux, geckodriver 0.37.1, Selenium; vídeo público `jNQXAC9IVRw`, 19 s):
+- Uma extensão de teste MV3 instalada temporariamente abre abas `moz-extension://` com variações do `<iframe>`, conversa com o player por `postMessage` e manda os eventos para um servidor local. (O Marionette/WebDriver **não deixa** navegar nem rodar script em `moz-extension://`, por isso a própria extensão relata o resultado.)
+- A bancada está em [`tests/embed-harness/`](tests/embed-harness/) para você repetir.
+
+**Resultado:**
+
+| Página | Variação | Resultado |
+|---|---|---|
+| `moz-extension://` | iframe simples (`youtube.com/embed`) | ❌ `onError 153`, estado −1, 0 s tocados |
+| `moz-extension://` | `referrerpolicy="strict-origin-when-cross-origin"` | ❌ 153 |
+| `moz-extension://` | + parâmetro `origin=moz-extension://…` | ❌ 153 |
+| `moz-extension://` | + `widget_referrer` | ❌ 153 |
+| `moz-extension://` | `youtube-nocookie.com` | ❌ 153 |
+| `moz-extension://` | `youtube-nocookie.com` + referrerpolicy + origin | ❌ 153 |
+| `moz-extension://` | `referrerpolicy="no-referrer"` / `"unsafe-url"` | ❌ 153 |
+| `moz-extension://` | iframe para um servidor local que ecoa os cabeçalhos | o Firefox enviou **`Referer: (nenhum)`** e **`Origin: (nenhum)`** |
+| `moz-extension://` | página http intermediária (simula GitHub Pages) dentro da extensão, com o player dentro dela | ✅ tocou até o fim (estado 0 aos 19 s) |
+| `moz-extension://` | **regra `declarativeNetRequest` que define o `Referer`** (youtube.com e nocookie) | ✅ tocou até o fim (estado 1 → 0, 19 s) |
+| `http://127.0.0.1` (site comum) | iframe simples e nocookie | ✅ tocou até o fim |
+
+| Sem Referer (qualquer variação do iframe) | Com a regra de Referer |
+|---|---|
+| ![Erro 153](docs/screenshots/embed-moz-extension-erro-153.png) | ![Tocando](docs/screenshots/embed-moz-extension-com-referer-ok.png) |
+
+Mais prints: [resultados](docs/screenshots/app-desktop-resultados.png), [encerramento no computador](docs/screenshots/app-desktop-encerramento.png), [tocando no celular](docs/screenshots/app-celular-tocando.png) e [encerramento no celular](docs/screenshots/app-celular-encerramento.png).
+
+**Conclusão:** páginas `moz-extension://` não enviam `Referer`, e nenhum atributo do iframe muda isso. O player só aceita quando recebe um `Referer`. A [documentação oficial](https://developers.google.com/youtube/terms/required-minimum-functionality#set-the-referer) diz que, em ambientes onde o `Referer` vem vazio (apps desktop, WebView), o app **deve definir o `Referer` com uma URL HTTPS que o identifique**, por exemplo adicionando o cabeçalho na requisição. É exatamente o que a extensão faz com uma regra de rede `declarativeNetRequest`, **restrita às requisições que partem das páginas da própria extensão** (`initiatorDomains` = o UUID da instalação). Teste de ponta a ponta com a extensão final: busca → clique → tocou (estado 1) → terminou (estado 0) → iframe removido → tela de encerramento. Isso foi verificado em janela de computador (1280×900) e de celular (412×915).
+
+Por isso a interface **fica dentro da extensão** (sem servidor). O site estático (plano B, seção 10) está pronto caso isso mude, mas não precisa ser publicado agora.
+
+> Ressalva honesta: o teste foi no Firefox de computador (headless). No Android, `declarativeNetRequest` existe e é a mesma engine (Gecko), mas confirme no aparelho (seção 8). Este ambiente de desenvolvimento não tem como ligar o Galaxy A54 por USB.
+
+## 3. Arquitetura e decisões
+
+**Manifest V3.** O Firefox suporta MV3 no computador e no Android, e é o formato recomendado pela loja hoje. O MV2 continua aceito no Firefox, mas o MV3 traz `declarativeNetRequest` (a regra de Referer sem precisar interceptar requisições com código) e uma CSP mais rígida, que é boa para a revisão da AMO. A chave `data_collection_permissions` exige Firefox **140+ no computador e 142+ no Android**, por isso `strict_min_version` é `142.0` nos dois.
+
+**Página de fundo como "event page"** (`background.scripts`). O Firefox não usa service worker em extensões MV3; `scripts` é o formato dele.
+
+**Sem a biblioteca remota `iframe_api`.** No MV3, as páginas da extensão só rodam scripts do próprio pacote (`script-src 'self'`) e a AMO proíbe código remoto. A `iframe_api` só serve de ponte por `postMessage`, então o [`src/player.js`](src/player.js) fala esse protocolo direto: manda `{"event":"listening"}` e recebe `onReady`, `onStateChange`, `onError` e `infoDelivery`. Os estados são os mesmos da IFrame Player API (0 = ENDED, 1 = tocando…).
+
+**Chave do usuário.** Cada pessoa usa a própria chave, guardada em `browser.storage.local`. Não existe chave no código, e a cota de uma pessoa não afeta as outras.
+
+**Sem servidor e sem coleta.** Nada sai do navegador além das chamadas à API do Google e do player. Ver [PRIVACY.md](PRIVACY.md).
+
+**Permissões, e por quê:**
+- `storage`: guardar a chave e as preferências.
+- `declarativeNetRequestWithHostAccess` + `host_permissions` em `youtube-nocookie.com` / `youtube.com`: definir o `Referer` do player. Só vale nos sites listados e só para requisições das páginas da extensão.
+- `host_permissions` em `www.googleapis.com`: chamar a API de dados.
+- Sem `tabs`, sem `<all_urls>`, sem scripts de conteúdo: a extensão **não lê nenhum site** que você visita.
+
+No MV3 o usuário pode negar as permissões de site. Se isso acontecer, a página mostra um aviso com o botão **Permitir**, que chama `permissions.request`.
+
+**CSP das páginas** (manifest): scripts só do pacote; iframes só do player; imagens só das miniaturas; conexões só para `www.googleapis.com`.
+
+## 4. O papel de cada arquivo
+
+| Arquivo | O que faz |
+|---|---|
+| `manifest.json` | "Carteira de identidade" da extensão: nome, versão, ícones, permissões, CSP, IDs do Firefox (`gecko` e `gecko_android`) e a declaração de que não coleta dados. |
+| `src/config.js` | Constantes num lugar só: contato, bloco `DONATION` (o único lugar obrigatório para trocar Pix/PayPal/Patreon), o `Referer` do player, o domínio do player, a URL do plano B e os valores padrão das configurações. |
+| `src/background.js` | Página de fundo. Clique no ícone → abre ou foca a aba do Ibis. Cria a regra de sessão do `declarativeNetRequest` que coloca o `Referer` nas requisições do player feitas pela extensão. |
+| `src/app.html` / `app.css` | A aba própria: formulário, player, tela de encerramento e resultados. CSS mobile primeiro; o cabeçalho **não** é fixo, para nunca cobrir o player. |
+| `src/app.js` | Liga tudo: lê o formulário, chama a API, filtra, desenha os resultados (sempre com `textContent`, nunca `innerHTML`), controla o player e mostra a tela de encerramento no `ENDED`. `app.html?v=ID` toca um vídeo direto. |
+| `src/query.js` | Funções puras: separar termos, normalizar acentos, montar o `q` e conferir cada resultado campo a campo. Testado em `tests/query.test.mjs`. |
+| `src/api.js` | Chamadas à API: `search.list` (100 unidades) + `videos.list` (1 unidade, para pegar a descrição completa e a duração). Traduz erros (cota, chave inválida, API desativada). |
+| `src/player.js` | Cria o `<iframe>` do player (`enablejsapi=1`, `rel=0`, `playsinline=1`) e conversa com ele por `postMessage`. Aceita mensagens só do iframe e do domínio do player. |
+| `src/storage.js` | Lê e grava as configurações: `browser.storage.local` na extensão, `localStorage` no modo site. |
+| `src/options.html` / `options.js` | Página de Configurações: chave (com botão **Testar**, que gasta 1 unidade), resultados por página, filtro de conteúdo, região, idioma, domínio do player e um override opcional da doação (só neste navegador). |
+| `src/privacy.html`, `PRIVACY.md` | Política de privacidade (página dentro da extensão + versão para o GitHub/AMO). |
+| `icons/ibis.svg`, `icons/ibis-*.png` | Ícone original (um íbis-vermelho). Os PNGs (16/32/48/96/128) saem do SVG com `npm run icons`. |
+| `scripts/make-icons.mjs` | Gera os PNGs do ícone (usa `rsvg-convert` ou o pacote Python `cairosvg`). |
+| `scripts/build-site.mjs` | Plano B: gera `site/` com a mesma interface como site estático. |
+| `tests/query.test.mjs` | Testes da montagem e do filtro da busca (`npm test`). |
+| `tests/embed-harness/` | Bancada que testou o player dentro de `moz-extension://` (seção 2). |
+| `docs/screenshots/` | Prints dos testes. |
+| `web-ext-config.mjs` | Diz ao `web-ext` o que **não** entra no pacote (testes, scripts, docs…). |
+| `.github/workflows/ci.yml` | Quando estiver no GitHub: roda `npm test` e `web-ext lint` a cada push. |
+| `.github/workflows/pages.yml` | Plano B: publica `site/` no GitHub Pages, **só manualmente**. |
+
+## 5. Como a busca é montada
+
+A API tem um único campo de texto livre, o `q`. Ela entende `-termo` (excluir), `a|b` (ou) e aspas, mas **não deixa escolher em qual campo** (título, descrição, canal) cada termo deve estar. Por isso a busca é feita em duas etapas:
+
+**Etapa 1: montar o `q`** (`buildQuery` em `query.js`)
+
+| Campo | Vira no `q` |
+|---|---|
+| Termos no título: `receita bolo` | `receita bolo` |
+| Termo geral: `Ana Maria` | `Ana Maria` |
+| Frase exata: `de cenoura` | `"de cenoura"` |
+| Excluir: `chocolate, "sem glúten"` | `-chocolate -"sem glúten"` |
+
+Resultado: `receita bolo Ana Maria "de cenoura" -chocolate -"sem glúten"`. A página mostra a consulta enviada logo abaixo do botão. Vírgulas ou espaços separam termos; aspas juntam uma expressão.
+
+A busca também manda `type=video` e `videoEmbeddable=true` (só vídeos que podem tocar fora do site), além de `order`, `safeSearch`, `regionCode` e `relevanceLanguage` das configurações.
+
+**Etapa 2: conferir campo a campo** (`matchesFilters`), sem diferenciar maiúsculas nem acentos:
+- cada termo de **título** precisa estar no título;
+- cada **termo geral** precisa estar na descrição **ou** no nome do canal;
+- a **frase exata** precisa estar no título ou na descrição;
+- nenhuma **exclusão** pode estar no título, na descrição nem no canal.
+
+Como o `search.list` devolve a descrição cortada, o `api.js` busca a descrição completa com `videos.list` (1 unidade para até 50 vídeos). A página informa quantos vídeos foram descartados. Se sobrar pouco, **Carregar mais** busca a próxima página (mais 101 unidades).
+
+## 6. Como criar a sua chave de API (Google Cloud)
+
+1. Entre em <https://console.cloud.google.com/> com uma conta Google.
+2. No topo, clique no seletor de projeto → **Novo projeto** → dê um nome (ex.: `ibis-search`) → **Criar**.
+3. Menu ☰ → **APIs e serviços** → **Biblioteca** → procure **YouTube Data API v3** → **Ativar**.
+4. **APIs e serviços** → **Credenciais** → **Criar credenciais** → **Chave de API**. Copie a chave (começa com `AIza…`).
+5. Clique na chave para editar, e:
+   - em **Restrições de API**, escolha **Restringir chave** e marque só **YouTube Data API v3**;
+   - em **Restrições de aplicativo**: na extensão, deixe **Nenhuma** (páginas `moz-extension://` não mandam referenciador, então a restrição por site bloquearia a chave). No modo site (plano B), use **Sites** com o endereço do site, ex.: `https://SEU-USUARIO.github.io/*`.
+6. No Ibis Search, abra **Configurações**, cole a chave, clique em **Testar chave** e depois em **Salvar**.
+
+Não precisa de cartão de crédito para a cota padrão. A chave é pessoal: não publique no GitHub.
+
+## 7. Rodar e testar no computador
+
+Requisitos: Node.js 18+ e Firefox 142+.
+
+```bash
+npm install          # instala o web-ext (ferramenta oficial da Mozilla)
+npm test             # testes da montagem da busca
+npm run lint         # web-ext lint (validação da AMO)
+npm start            # abre um Firefox novo com a extensão carregada (recarrega ao salvar)
+```
+
+Sem o `web-ext`: abra `about:debugging#/runtime/this-firefox` → **Carregar extensão temporária…** → escolha o `manifest.json`. Ela some ao fechar o Firefox. O Firefox normal só instala extensões **assinadas** de forma permanente (seção 9).
+
+## 8. Rodar e testar no Android
+
+O ambiente em que esta extensão foi desenvolvida **não consegue** ligar por cabo USB no Galaxy A54. O jeito mais simples de testar no celular, então, é instalar um pacote **assinado e não listado** no Firefox para Android. O Firefox de lançamento **recusa** o `.zip` sem assinatura da Mozilla.
+
+### O jeito mais simples: XPI não listado + "Instalar extensão a partir de um arquivo"
+
+Funciona no **Firefox normal** do Galaxy A54 (não precisa do Nightly). O pacote precisa ser assinado pela Mozilla, mas **não precisa** aparecer na loja.
+
+**O que é preciso de você (ainda não faça a assinatura):**
+1. Uma **conta de desenvolvedor da AMO**, com a conta Mozilla que você está criando: <https://addons.mozilla.org/developers/>.
+2. **Credenciais da API da AMO.** No painel do desenvolvedor: **Ferramentas → Gerenciar credenciais de API**. Crie um par **JWT issuer** (`--api-key`) e **JWT secret** (`--api-secret`). Não coloque esses valores no repositório, no código nem em um commit.
+3. O **Firefox para Android 142 ou mais recente** no Galaxy A54 (☰ → Configurações → Sobre o Firefox). A extensão declara `strict_min_version` 142.0.
+4. Um jeito de **mandar o arquivo `.xpi` para o celular** (Drive, WhatsApp, e-mail, cabo, etc.).
+
+Quando tiver as credenciais e quiser testar, no computador com o repositório:
+
+```bash
+npx web-ext sign --source-dir . --channel=unlisted --api-key=SEU_JWT_ISSUER --api-secret=SEU_JWT_SECRET
+# → gera um .xpi assinado em web-ext-artifacts/
+```
+
+`--channel=unlisted` pede só a assinatura, **sem** listar na loja. Na primeira vez o ID `ibis-search@toryu` fica preso a essa extensão, listada ou não.
+
+**No Galaxy A54:**
+1. Envie o `.xpi` para o celular e salve (a pasta Downloads serve).
+2. Abra o Firefox → ☰ → **Configurações** → **Sobre o Firefox**.
+3. Toque **cinco vezes** no logo do Firefox, rápido. Aparece um aviso de que o menu de depuração foi liberado (só precisa fazer isso uma vez).
+4. Volte para **Configurações**. Deve aparecer **Instalar extensão a partir de um arquivo** (em algumas versões: "Instalar complemento a partir de um arquivo").
+5. Escolha o `.xpi` → confira as permissões → **Adicionar**.
+6. Abra ☰ → **Extensões** → **Ibis Search**. Cadastre a chave da API nas Configurações e faça uma busca de teste. Confirme se o vídeo toca até o fim e se a tela de encerramento aparece (contato e Pix). Isso é o que ainda falta confirmar no Android.
+
+Não rode o `web-ext sign` até ter as credenciais e decidir testar. O `.zip` em `web-ext-artifacts/` **não** instala no Firefox de lançamento do Android.
+
+### Alternativa: cabo USB no seu computador (desenvolvimento)
+
+Se o Galaxy A54 estiver no cabo no *seu* computador, com o repositório, dá para carregar a extensão temporariamente, **sem assinar**:
+1. No celular: ative as **Opções do desenvolvedor** e a **Depuração USB**.
+2. Instale o **Firefox** (ou Firefox Nightly) e ative em ☰ → Configurações → **Depuração remota via USB**.
+3. No computador: instale o `adb` (Android Platform Tools) e confira com `adb devices`.
+4. Rode:
+   ```bash
+   npm run start:android
+   # é o mesmo que: npx web-ext run -t firefox-android --android-device=AUTO
+   # para o Nightly: acrescente --firefox-apk org.mozilla.fenix
+   ```
+5. Toque no menu ⋮ → **Extensões** → **Ibis Search** para abrir a aba. Para ver o console, use `about:debugging` no computador. A extensão some ao desconectar o `web-ext`.
+
+### Depois de publicada, ou pelo Nightly
+- **Loja da AMO:** o Firefox para Android (120+) instala qualquer extensão da AMO marcada como compatível com Android. Basta abrir a página dela no celular.
+- **Coleção (Nightly/Beta):** em ☰ → Configurações → Sobre o Firefox Nightly, toque 5 vezes no logo para liberar o menu de depuração. Depois use **Coleção personalizada de extensões** com o ID da sua conta Mozilla e o nome da coleção. Serve para testar antes da publicação pública. O Nightly também permite, em casos avançados, desligar `xpinstall.signatures.required` em `about:config` e instalar um zip sem assinatura; o caminho oficial e mais simples continua sendo o XPI não listado, acima.
+
+## 9. Empacotar e publicar na loja da Mozilla (AMO)
+
+```bash
+npm run build
+# → web-ext-artifacts/ibis_search-1.0.0.zip  (pacote NÃO assinado, pronto para envio)
+```
+
+Publicar (precisa da sua conta Mozilla de desenvolvedor):
+1. Crie a conta em <https://accounts.firefox.com/> e entre em <https://addons.mozilla.org/developers/>.
+2. **Enviar um novo complemento** → **Nesta loja** (listado) → envie o `.zip`.
+3. Marque **Firefox** e **Firefox para Android**.
+4. Pergunta do código-fonte: **não** precisa enviar separado, porque o código não é minificado nem transpilado.
+5. Preencha a listagem: nome, resumo, categoria, licença MIT, link da política de privacidade (use o `PRIVACY.md` no GitHub) e o link do repositório.
+6. **Notas para o revisor** (sugestão):
+   > A extensão usa declarativeNetRequest só para definir o cabeçalho Referer nas requisições sub_frame para youtube-nocookie.com/youtube.com feitas pelas páginas da própria extensão (initiatorDomains = UUID da extensão). Páginas moz-extension:// não enviam Referer, e o player incorporado recusa a reprodução sem ele (Erro 153). A documentação oficial do player orienta apps desktop/WebView a definir o Referer com uma URL HTTPS que identifique o app. Nenhum outro site é afetado. Sem código remoto: o controle do player é feito por postMessage em src/player.js.
+7. Depois de aprovado, para enviar atualizações pela linha de comando: gere credenciais em **Ferramentas → Gerenciar credenciais de API** e rode `npx web-ext sign --channel=listed --api-key=... --api-secret=...`.
+
+⚠️ **O ID `ibis-search@toryu` (em `manifest.json`) fica preso à extensão para sempre** depois do primeiro envio, seja listado (loja) ou não listado (assinatura só para testar). Já está definido; não mude depois do primeiro `web-ext sign` ou envio à AMO.
+
+## 10. Plano B: site estático no GitHub Pages ou Vercel
+
+Hoje **não precisa**: o player funciona dentro da extensão (seção 2). Fica pronto para o caso de o Firefox deixar de aceitar a regra de Referer.
+
+```bash
+npm run build:site     # gera site/ (mesma interface; configurações no localStorage)
+```
+
+- **GitHub Pages:** suba o repositório, vá em Settings → Pages → Source: **GitHub Actions** e rode à mão o workflow **Publicar site (plano B)** (`.github/workflows/pages.yml`). O endereço fica `https://SEU-USUARIO.github.io/ibis-search/` (grátis, sem domínio).
+- **Vercel:** importe o repositório, use o Build Command `node scripts/build-site.mjs` e o Output Directory `site`. O endereço fica `https://ibis-search.vercel.app` ou parecido (grátis).
+- Depois coloque a URL em `HOSTED_UI_URL` (`src/config.js`): o ícone passa a abrir o site.
+
+Num site `https://` o navegador envia o `Referer` sozinho, então o player funciona sem regra nenhuma (testado em `http://127.0.0.1`: tocou até o fim e mostrou a tela de encerramento).
+
+## 11. Limites conhecidos
+
+- **Cota da API:** 10.000 unidades por dia, por projeto do Google Cloud. Ela renova à meia-noite do horário do Pacífico. Cada busca ou "Carregar mais" gasta cerca de **101 unidades** (`search.list` = 100 + `videos.list` = 1), ou seja, umas **99 buscas por dia** por pessoa. "Testar chave" gasta 1. Para aumentar a cota, é preciso pedir ao Google e passar por uma auditoria.
+- **Filtro no cliente:** os filtros por campo trabalham sobre os até 50 resultados de cada página. Uma busca muito restrita pode descartar quase tudo, e aí é preciso clicar em "Carregar mais". `totalResults` da API é só uma estimativa.
+- **Ponte do player:** o protocolo `postMessage` não é documentado oficialmente (a `iframe_api` usa o mesmo por baixo). Se ele mudar, o vídeo **continua tocando**, mas a tela de encerramento pode deixar de aparecer sozinha.
+- **Referer via regra de rede:** depende do Firefox continuar permitindo `declarativeNetRequest` alterar o `Referer`. Se parar, use o plano B.
+- **Android:** a abertura pelo menu ⋮ → Extensões é o jeito do Firefox Android (não há barra de ícones). A regra de Referer foi testada no Firefox de computador; confirme no aparelho com o XPI não listado (seção 8). O Firefox 142+ é exigido (`strict_min_version`).
+- **Reaproveitar a aba:** sem a permissão `tabs`, o Firefox pode não informar o endereço das abas. Nesse caso cada clique no ícone abre uma aba nova.
+- **Vídeos com restrição** (idade, região, incorporação desativada) mostram uma mensagem e um link "Assistir no site original".
+
+## 12. Regras da plataforma que o código respeita
+
+- Nada é desenhado **sobre** o player enquanto ele toca. Título e botões ficam abaixo, e o cabeçalho da página não é fixo.
+- O player tem no mínimo **200×200 px**.
+- `rel=0`: as sugestões no fim do vídeo ficam limitadas ao mesmo canal. A tela de encerramento própria aparece **depois** do `ENDED`, quando o player já saiu da página.
+- O nome e o ícone **não usam** a marca nem o logo da plataforma.
+- `Referer` definido com uma URL que identifica o app, como pede a documentação.
+- Política de privacidade com link para a política do Google.
+- Antes de publicar, vale ler os [Termos dos Serviços de API](https://developers.google.com/youtube/terms/api-services-terms-of-service) e as [Políticas do Desenvolvedor](https://developers.google.com/youtube/terms/developer-policies).
+
+## 13. Roteiro (próximas versões)
+
+- **Modo família** (fora da v1): lista de canais/vídeos aprovados e senha para sair do modo. Ideia: guardar a lista em `storage.local`, a senha como hash (PBKDF2 via `crypto.subtle`) e filtrar os resultados por `channelId`.
+- Traduções (`_locales/`) para inglês e espanhol.
+- Filtros extras da API: duração (`videoDuration`), data (`publishedAfter`), legendas (`videoCaption`).
+- Histórico local opcional (desligado por padrão).
+- Outras plataformas de vídeo.
+
+## 14. Contato, doação e o que ainda falta
+
+### Contato (já preenchido)
+Na tela de encerramento e na política de privacidade:
+- E-mail: [judasbaddragon@gmail.com](mailto:judasbaddragon@gmail.com)
+- WhatsApp: [+55 44 98850-7754](https://wa.me/5544988507754)
+- Pix (mesma chave do WhatsApp): `+55 44 98850-7754`
+
+Os textos ficam em `CONTACT` e `DONATION` no [`src/config.js`](src/config.js).
+
+### Como trocar o método de doação
+
+O único lugar obrigatório é o bloco **`DONATION`** em [`src/config.js`](src/config.js):
+
+```js
+DONATION: Object.freeze({
+  label: 'Apoie o projeto',
+  method: 'Pix',                      // ex.: 'Pix', 'PayPal', 'Patreon'
+  text: 'Pix: +55 44 98850-7754',     // o que aparece na tela
+  url: '',                            // vazio no Pix; depois: 'https://paypal.me/...' ou 'https://www.patreon.com/...'
+}),
+```
+
+- Se `text` e `url` ficarem os dois vazios, o bloco de doação **some** da tela de encerramento.
+- Para valer para todo mundo, publique uma versão nova depois de editar.
+- Para testar outro texto ou link **só neste navegador**, sem republicar: abra **Configurações** e preencha "Doação na tela de encerramento". Campos em branco usam o padrão do `config.js`. Isso não muda o pacote que outras pessoas instalam.
+- Dá para conferir a tela sem esperar um vídeo terminar: abra `src/app.html?end=1`.
+
+### O que ainda falta (TODO(owner))
+- `src/config.js` → `PLAYER_REFERER`: a URL pública do projeto (AMO ou GitHub), sempre `https://`.
+- `manifest.json` → `homepage_url` (link do GitHub, quando o repositório existir). O ID `gecko` já é `ibis-search@toryu`.
+- `DONATION.url` (e o texto) quando existirem PayPal e/ou Patreon.
+
+## Licença
+
+MIT. Veja [LICENSE](LICENSE).

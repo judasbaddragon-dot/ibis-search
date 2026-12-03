@@ -1,0 +1,28 @@
+# Plano B (opcional): publica a pasta site/ no GitHub Pages.
+# Só roda MANUALMENTE (aba Actions → "Publicar site" → Run workflow), para não
+# publicar nada sem querer. Antes, ative em Settings → Pages → Source: GitHub Actions.
+name: Publicar site (plano B)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/build-site.mjs
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

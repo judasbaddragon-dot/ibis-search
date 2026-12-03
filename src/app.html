@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Ibis Search</title>
+  <link rel="icon" href="../icons/ibis.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="app.html" aria-label="Ibis Search, início">
+      <img src="../icons/ibis.svg" alt="" width="32" height="32">
+      <span>Ibis Search</span>
+    </a>
+    <nav class="topnav">
+      <button type="button" id="open-options" class="link-btn">Configurações</button>
+      <a href="privacy.html" class="link-btn">Privacidade</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Avisos (chave ausente, permissão faltando, erros) -->
+    <div id="notices" aria-live="polite"></div>
+
+    <form id="search-form" class="card search" autocomplete="off">
+      <div class="grid">
+        <label class="field">
+          <span class="label">Termos no título</span>
+          <input name="title" type="search" placeholder="ex.: receita bolo">
+          <small>Todos precisam aparecer no título.</small>
+        </label>
+        <label class="field">
+          <span class="label">Termo geral (descrição e autor)</span>
+          <input name="general" type="search" placeholder="ex.: Ana Maria">
+          <small>Precisa aparecer na descrição ou no nome do canal.</small>
+        </label>
+        <label class="field">
+          <span class="label">Excluir</span>
+          <input name="exclude" type="search" placeholder="ex.: chocolate, &quot;sem glúten&quot;">
+          <small>Nenhum destes pode aparecer. Use aspas para expressões.</small>
+        </label>
+        <label class="field">
+          <span class="label">Frase exata</span>
+          <input name="exact" type="search" placeholder="ex.: de cenoura">
+          <small>Exatamente nesta ordem, no título ou na descrição.</small>
+        </label>
+      </div>
+      <div class="actions">
+        <label class="inline">
+          <span>Ordenar por</span>
+          <select name="order">
+            <option value="relevance">Relevância</option>
+            <option value="date">Mais recentes</option>
+            <option value="viewCount">Mais vistos</option>
+            <option value="rating">Melhor avaliados</option>
+          </select>
+        </label>
+        <button type="submit" class="primary" id="search-btn">Buscar</button>
+      </div>
+      <p class="query-preview" id="query-preview" hidden></p>
+    </form>
+
+    <!-- Player: nada é colocado POR CIMA dele. Infos ficam abaixo. -->
+    <section id="player-section" class="card player-section" hidden>
+      <div class="player-box" id="player-box"></div>
+      <div class="now-playing">
+        <h2 id="np-title"></h2>
+        <p id="np-channel" class="muted"></p>
+        <div class="np-actions">
+          <button type="button" id="back-to-results">← Voltar aos resultados</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tela de encerramento própria (substitui o player quando o vídeo acaba) -->
+    <section id="end-screen" class="card end-screen" hidden>
+      <img src="../icons/ibis.svg" alt="" width="72" height="72">
+      <h2 id="end-title"></h2>
+      <p id="end-video" class="muted"></p>
+      <div class="end-slots">
+        <div class="end-slot" id="end-contact">
+          <h3 id="end-contact-label"></h3>
+          <div id="end-contact-text" class="end-slot-body"></div>
+        </div>
+        <div class="end-slot" id="end-donation">
+          <h3 id="end-donation-label"></h3>
+          <div id="end-donation-text" class="end-slot-body"></div>
+        </div>
+      </div>
+      <div class="np-actions">
+        <button type="button" id="replay" class="primary">Assistir de novo</button>
+        <button type="button" id="end-back">Voltar aos resultados</button>
+      </div>
+    </section>
+
+    <section id="results-section" hidden>
+      <p id="results-info" class="muted"></p>
+      <ul id="results" class="results"></ul>
+      <div class="more">
+        <button type="button" id="load-more" hidden>Carregar mais</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot muted">
+    Ibis Search é código aberto e não coleta dados. Vídeos tocam no player oficial incorporado.
+  </footer>
+
+  <script src="config.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

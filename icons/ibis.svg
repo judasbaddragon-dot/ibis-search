@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Ibis Search">
+  <!-- Ícone original do Ibis Search: um íbis-vermelho estilizado. Licença MIT (mesma do projeto). -->
+  <circle cx="64" cy="64" r="62" fill="#12393c"/>
+  <circle cx="64" cy="64" r="62" fill="none" stroke="#2a9d8f" stroke-width="4"/>
+  <!-- pernas -->
+  <path d="M76 88 L72 114 M86 88 L92 114" stroke="#f4a261" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <!-- corpo + cauda -->
+  <path d="M50 72 C56 56 84 52 104 62 C110 65 114 70 112 74 C104 76 100 80 96 84 C84 94 60 92 50 72 Z" fill="#e4572e"/>
+  <path d="M100 66 C106 70 110 78 106 82 C102 78 98 74 96 72 Z" fill="#b83a1b"/>
+  <!-- pescoço em S -->
+  <path d="M56 72 C46 64 56 52 52 42 C49 35 44 32 44 32" stroke="#e4572e" stroke-width="10" stroke-linecap="round" fill="none"/>
+  <!-- cabeça -->
+  <circle cx="44" cy="30" r="9" fill="#e4572e"/>
+  <circle cx="45" cy="28" r="2" fill="#12393c"/>
+  <!-- bico longo e curvo -->
+  <path d="M37 31 C27 36 20 46 17 60" stroke="#f4a261" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+</svg>

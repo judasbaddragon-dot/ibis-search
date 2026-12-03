@@ -1,0 +1,74 @@
+/*
+ * config.js — constantes do projeto num lugar só.
+ *
+ * É um script "clássico" (não é módulo) de propósito: assim ele pode ser
+ * carregado tanto pela página de fundo (background) quanto pelas páginas
+ * da extensão, e também pelo site estático (modo GitHub Pages / Vercel).
+ * Tudo fica em globalThis.IBIS_CONFIG.
+ *
+ * Itens marcados com TODO(owner) precisam de um valor público
+ * (URL do repositório, da AMO, PayPal/Patreon quando existirem).
+ */
+globalThis.IBIS_CONFIG = Object.freeze({
+  APP_NAME: 'Ibis Search',
+
+  // Contato do autor, na tela de encerramento e na política de privacidade.
+  CONTACT: Object.freeze({
+    label: 'Fale com o autor',
+    email: 'judasbaddragon@gmail.com',
+    whatsappDisplay: '+55 44 98850-7754',
+    whatsappUrl: 'https://wa.me/5544988507754',
+  }),
+
+  // ÚNICO bloco obrigatório para trocar o método de doação.
+  // Hoje: Pix, chave = o mesmo número do WhatsApp. Sem URL (o Pix não tem link).
+  // Depois, para PayPal ou Patreon, mude method, text e url (https://…).
+  // Se text e url ficarem os dois vazios (e não houver override nas
+  // Configurações), o bloco some da tela de encerramento.
+  // Como trocar: veja o README, seção "Como trocar o método de doação".
+  DONATION: Object.freeze({
+    label: 'Apoie o projeto',
+    method: 'Pix',
+    text: 'Pix: +55 44 98850-7754',
+    url: '',
+  }),
+
+  END_SCREEN: Object.freeze({
+    title: 'Obrigado por assistir pelo Ibis Search!',
+  }),
+
+  // Identidade enviada no cabeçalho HTTP Referer ao carregar o player.
+  // O player exige um Referer (sem ele aparece o "Erro 153"). Páginas
+  // moz-extension:// não enviam Referer, então a extensão define este valor
+  // via declarativeNetRequest, seguindo a orientação oficial para apps
+  // desktop/WebView ("defina o Referer com uma URL HTTPS que identifique o app").
+  // TODO(owner): quando publicar, troque pela URL pública do projeto
+  // (página na AMO ou no GitHub). Precisa começar com https://
+  PLAYER_REFERER: 'https://addons.mozilla.org/firefox/addon/ibis-search/',
+
+  // Domínio do player. youtube-nocookie.com = "modo de privacidade aprimorada".
+  PLAYER_HOSTS: Object.freeze(['www.youtube-nocookie.com', 'www.youtube.com']),
+  DEFAULT_PLAYER_HOST: 'www.youtube-nocookie.com',
+
+  // Plano B: se um dia o player parar de funcionar dentro da extensão,
+  // publique a pasta site/ (npm run build:site) no GitHub Pages ou Vercel e
+  // coloque a URL aqui. O ícone passa a abrir essa página em vez da interna.
+  // TODO(owner): deixe '' enquanto o modo interno funcionar.
+  HOSTED_UI_URL: '',
+
+  // API de dados (v3).
+  API_BASE: 'https://www.googleapis.com/youtube/v3',
+  DEFAULTS: Object.freeze({
+    apiKey: '',
+    maxResults: 25,      // 1–50 por página (o custo é o mesmo: 100 unidades)
+    safeSearch: 'moderate', // none | moderate | strict
+    regionCode: 'BR',
+    relevanceLanguage: 'pt',
+    order: 'relevance',  // relevance | date | viewCount | rating
+    playerHost: 'www.youtube-nocookie.com',
+    // Override opcional da doação, só neste navegador. Vazio = usa DONATION.
+    donationMethod: '',
+    donationText: '',
+    donationUrl: '',
+  }),
+});

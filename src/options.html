@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Configurações — Ibis Search</title>
+  <link rel="icon" href="../icons/ibis.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="app.html"><img src="../icons/ibis.svg" alt="" width="32" height="32"><span>Ibis Search</span></a>
+    <nav class="topnav"><a href="app.html" class="link-btn">Buscar</a><a href="privacy.html" class="link-btn">Privacidade</a></nav>
+  </header>
+  <main class="page">
+    <h1>Configurações</h1>
+    <form id="options-form" class="card stack" autocomplete="off">
+      <label class="field">
+        <span class="label">Sua chave da API de dados (v3)</span>
+        <input name="apiKey" type="password" spellcheck="false" placeholder="AIza…" autocomplete="off">
+        <small>Fica guardada só neste navegador (armazenamento local da extensão). Nunca é enviada a ninguém além da própria API do Google. Veja no README como criar a chave.</small>
+      </label>
+      <label class="inline"><input type="checkbox" id="show-key" style="width:auto;min-height:0"> <span>Mostrar chave</span></label>
+      <div class="row">
+        <label class="field"><span class="label">Resultados por página</span>
+          <input name="maxResults" type="number" min="1" max="50" step="1">
+          <small>1 a 50. O custo é igual (100 unidades) qualquer que seja o número.</small></label>
+        <label class="field"><span class="label">Filtro de conteúdo</span>
+          <select name="safeSearch">
+            <option value="none">Nenhum</option>
+            <option value="moderate">Moderado</option>
+            <option value="strict">Estrito</option>
+          </select></label>
+      </div>
+      <div class="row">
+        <label class="field"><span class="label">Região (código de 2 letras)</span>
+          <input name="regionCode" maxlength="2" placeholder="BR"></label>
+        <label class="field"><span class="label">Idioma preferido</span>
+          <input name="relevanceLanguage" maxlength="8" placeholder="pt"></label>
+      </div>
+      <label class="field"><span class="label">Domínio do player</span>
+        <select name="playerHost">
+          <option value="www.youtube-nocookie.com">youtube-nocookie.com (privacidade aprimorada, recomendado)</option>
+          <option value="www.youtube.com">youtube.com (padrão)</option>
+        </select></label>
+      <fieldset class="stack">
+        <legend>Doação na tela de encerramento (opcional)</legend>
+        <small>O padrão vem de <code>DONATION</code> em <code>src/config.js</code> (hoje: Pix). Preencha aqui só para testar outro texto ou link <em>neste navegador</em>, sem republicar. Campos em branco usam o padrão. Isso não muda o que outras pessoas instalam: para valer para todo mundo, edite <code>config.js</code> e publique uma versão nova. Se o padrão e estes campos ficarem vazios, o bloco some da tela.</small>
+        <label class="field"><span class="label">Método</span>
+          <input name="donationMethod" maxlength="40" placeholder="Pix" autocomplete="off"></label>
+        <label class="field"><span class="label">Texto</span>
+          <input name="donationText" maxlength="200" placeholder="Pix: +55 44 98850-7754" autocomplete="off"></label>
+        <label class="field"><span class="label">Link (https://…)</span>
+          <input name="donationUrl" type="url" placeholder="vazio no Pix; depois: PayPal ou Patreon" autocomplete="off"></label>
+      </fieldset>
+      <div class="row">
+        <button type="submit" class="primary">Salvar</button>
+        <button type="button" id="test-key">Testar chave (1 unidade)</button>
+      </div>
+      <p class="status muted" id="status" aria-live="polite"></p>
+    </form>
+  </main>
+  <script src="config.js"></script>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

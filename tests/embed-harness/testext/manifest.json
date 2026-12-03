@@ -1,0 +1,22 @@
+{
+ "manifest_version": 3,
+ "name": "Embed test",
+ "version": "0.0.1",
+ "browser_specific_settings": {
+  "gecko": {
+   "id": "ibis-test@local"
+  }
+ },
+ "background": {
+  "scripts": [
+   "bg.js"
+  ]
+ },
+ "host_permissions": [
+  "<all_urls>"
+ ],
+ "permissions": [
+  "tabs",
+  "declarativeNetRequestWithHostAccess"
+ ]
+}

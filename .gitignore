@@ -1,0 +1,8 @@
+node_modules/
+web-ext-artifacts/
+site/
+*.log
+.DS_Store
+
+# local web-ext signing state (do not commit)
+.amo-upload-uuid
