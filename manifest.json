@@ -2,8 +2,9 @@
   "manifest_version": 3,
   "name": "Ibis Search",
   "short_name": "Ibis Search",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Busca avançada de vídeos com campos separados para título, descrição/autor, exclusões e frase exata. Código aberto e sem coleta de dados.",
+  "homepage_url": "https://github.com/judasbaddragon-dot/ibis-search",
   "icons": {
     "16": "icons/ibis-16.png",
     "32": "icons/ibis-32.png",
@@ -20,13 +21,19 @@
     }
   },
   "background": {
-    "scripts": ["src/config.js", "src/background.js"]
+    "scripts": [
+      "src/config.js",
+      "src/background.js"
+    ]
   },
   "options_ui": {
     "page": "src/options.html",
     "open_in_tab": true
   },
-  "permissions": ["storage", "declarativeNetRequestWithHostAccess"],
+  "permissions": [
+    "storage",
+    "declarativeNetRequestWithHostAccess"
+  ],
   "host_permissions": [
     "https://www.youtube-nocookie.com/*",
     "https://www.youtube.com/*",
@@ -40,7 +47,9 @@
       "id": "ibis-search@toryu",
       "strict_min_version": "142.0",
       "data_collection_permissions": {
-        "required": ["none"]
+        "required": [
+          "none"
+        ]
       }
     },
     "gecko_android": {

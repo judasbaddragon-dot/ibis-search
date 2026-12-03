@@ -236,7 +236,7 @@ Se o Galaxy A54 estiver no cabo no *seu* computador, com o repositório, dá par
 
 ```bash
 npm run build
-# → web-ext-artifacts/ibis_search-1.0.0.zip  (pacote NÃO assinado, pronto para envio)
+# → web-ext-artifacts/ibis_search-1.0.1.zip  (pacote NÃO assinado, pronto para envio)
 ```
 
 Publicar (precisa da sua conta Mozilla de desenvolvedor):
@@ -259,9 +259,9 @@ Hoje **não precisa**: o player funciona dentro da extensão (seção 2). Fica p
 npm run build:site     # gera site/ (mesma interface; configurações no localStorage)
 ```
 
-- **GitHub Pages:** suba o repositório, vá em Settings → Pages → Source: **GitHub Actions** e rode à mão o workflow **Publicar site (plano B)** (`.github/workflows/pages.yml`). O endereço fica `https://SEU-USUARIO.github.io/ibis-search/` (grátis, sem domínio).
+- **GitHub Pages:** suba o repositório, vá em Settings → Pages → Source: **GitHub Actions** e rode à mão o workflow **Publicar site (plano B)** (`.github/workflows/pages.yml`). O endereço fica `https://judasbaddragon-dot.github.io/ibis-search/` (grátis, sem domínio).
 - **Vercel:** importe o repositório, use o Build Command `node scripts/build-site.mjs` e o Output Directory `site`. O endereço fica `https://ibis-search.vercel.app` ou parecido (grátis).
-- Depois coloque a URL em `HOSTED_UI_URL` (`src/config.js`): o ícone passa a abrir o site.
+- O endereço fica `https://judasbaddragon-dot.github.io/ibis-search/`. Se um dia precisar do plano B no ícone da extensão, coloque essa URL em `HOSTED_UI_URL` (`src/config.js`). Enquanto o player interno funcionar, deixe o campo vazio.
 
 Num site `https://` o navegador envia o `Referer` sozinho, então o player funciona sem regra nenhuma (testado em `http://127.0.0.1`: tocou até o fim e mostrou a tela de encerramento).
 
@@ -322,9 +322,9 @@ DONATION: Object.freeze({
 - Dá para conferir a tela sem esperar um vídeo terminar: abra `src/app.html?end=1`.
 
 ### O que ainda falta (TODO(owner))
-- `src/config.js` → `PLAYER_REFERER`: a URL pública do projeto (AMO ou GitHub), sempre `https://`.
-- `manifest.json` → `homepage_url` (link do GitHub, quando o repositório existir). O ID `gecko` já é `ibis-search@toryu`.
 - `DONATION.url` (e o texto) quando existirem PayPal e/ou Patreon.
+
+Já preenchido: o ID `gecko` é `ibis-search@toryu`; `homepage_url` aponta para o repositório; `PLAYER_REFERER` usa `https://judasbaddragon-dot.github.io/ibis-search/`; `HOSTED_UI_URL` fica vazio enquanto o player interno funcionar.
 
 ## Licença
 

@@ -1,6 +1,6 @@
 {
   "name": "ibis-search",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Ibis Search: extensão de Firefox de código aberto para busca avançada de vídeos, sem layout de terceiros e sem coleta de dados.",
   "license": "MIT",

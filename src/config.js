@@ -42,9 +42,9 @@ globalThis.IBIS_CONFIG = Object.freeze({
   // moz-extension:// não enviam Referer, então a extensão define este valor
   // via declarativeNetRequest, seguindo a orientação oficial para apps
   // desktop/WebView ("defina o Referer com uma URL HTTPS que identifique o app").
-  // TODO(owner): quando publicar, troque pela URL pública do projeto
-  // (página na AMO ou no GitHub). Precisa começar com https://
-  PLAYER_REFERER: 'https://addons.mozilla.org/firefox/addon/ibis-search/',
+  // URL HTTPS que identifica o app no Referer do player (Erro 153).
+  // Qualquer https válido serve; usamos a página do GitHub Pages do projeto.
+  PLAYER_REFERER: 'https://judasbaddragon-dot.github.io/ibis-search/',
 
   // Domínio do player. youtube-nocookie.com = "modo de privacidade aprimorada".
   PLAYER_HOSTS: Object.freeze(['www.youtube-nocookie.com', 'www.youtube.com']),
@@ -53,7 +53,11 @@ globalThis.IBIS_CONFIG = Object.freeze({
   // Plano B: se um dia o player parar de funcionar dentro da extensão,
   // publique a pasta site/ (npm run build:site) no GitHub Pages ou Vercel e
   // coloque a URL aqui. O ícone passa a abrir essa página em vez da interna.
-  // TODO(owner): deixe '' enquanto o modo interno funcionar.
+  // Plano B: o site estático fica em
+  // https://judasbaddragon-dot.github.io/ibis-search/
+  // Deixe '' enquanto o player funcionar dentro da extensão (o ícone abre
+  // a página interna). Se um dia o Referer interno deixar de funcionar,
+  // coloque essa URL aqui para o ícone abrir o site hospedado.
   HOSTED_UI_URL: '',
 
   // API de dados (v3).
