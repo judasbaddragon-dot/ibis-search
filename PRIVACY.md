@@ -10,6 +10,7 @@
 ## Com quem o navegador conversa
 - **API de dados do Google (`www.googleapis.com`)**: recebe os termos da busca e a sua chave para devolver os resultados. Sem cookies.
 - **Player incorporado oficial (`www.youtube-nocookie.com` ou `www.youtube.com`)**: carrega e toca o vídeo que você escolheu. O player é do Google e segue a [Política de Privacidade do Google](https://policies.google.com/privacy).
+- **Site "Demo"**: os exemplos e o player de demonstração são locais; nada é enviado para lugar nenhum.
 - **Miniaturas (`i.ytimg.com`)**.
 
 Ao carregar o player, a extensão envia no cabeçalho `Referer` uma URL fixa que identifica o aplicativo (e não a página que você está vendo). O player exige essa identificação.

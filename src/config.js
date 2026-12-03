@@ -63,6 +63,7 @@ globalThis.IBIS_CONFIG = Object.freeze({
   // API de dados (v3).
   API_BASE: 'https://www.googleapis.com/youtube/v3',
   DEFAULTS: Object.freeze({
+    provider: 'youtube', // último site escolhido no formulário (youtube | demo)
     apiKey: '',
     maxResults: 25,      // 1–50 por página (o custo é o mesmo: 100 unidades)
     safeSearch: 'moderate', // none | moderate | strict

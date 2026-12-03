@@ -1,0 +1,9 @@
+html, body { margin: 0; height: 100%; background: #10221d; color: #fff; font: 15px/1.4 system-ui, sans-serif; }
+.stage { box-sizing: border-box; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; padding: 12px; text-align: center; }
+.tag { margin: 0; font-size: 12px; letter-spacing: .08em; opacity: .7; }
+h1 { margin: 0; font-size: clamp(15px, 3.5vw, 22px); max-width: 90%; }
+.bar { width: min(90%, 480px); height: 8px; background: #ffffff33; border-radius: 4px; overflow: hidden; }
+#fill { display: block; height: 100%; width: 0; background: #58c2a9; }
+.time { margin: 0; font-variant-numeric: tabular-nums; opacity: .85; }
+.buttons { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+button { min-height: 40px; padding: 6px 14px; border-radius: 8px; border: 1px solid #ffffff55; background: #ffffff1a; color: #fff; font: inherit; cursor: pointer; }

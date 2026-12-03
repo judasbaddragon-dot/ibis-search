@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Player de demonstração — Ibis Search</title>
+  <link rel="stylesheet" href="demo-player.css">
+</head>
+<body>
+  <div class="stage">
+    <p class="tag">DEMO — vídeo de exemplo</p>
+    <h1 id="title"></h1>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar"><span id="fill"></span></div>
+    <p class="time"><span id="pos">0:00</span> / <span id="len">0:00</span></p>
+    <div class="buttons">
+      <button type="button" id="toggle">Pausar</button>
+      <button type="button" id="skip">Pular para o fim</button>
+    </div>
+  </div>
+  <script src="demo-player.js"></script>
+</body>
+</html>

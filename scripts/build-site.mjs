@@ -21,7 +21,7 @@ cpSync('icons', `${OUT}/icons`, { recursive: true });
 rmSync(`${OUT}/src/background.js`);
 
 const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://i.ytimg.com data:; " +
-  "frame-src https://www.youtube-nocookie.com https://www.youtube.com; connect-src https://www.googleapis.com; object-src 'none'; base-uri 'self'";
+  "frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com; connect-src https://www.googleapis.com; object-src 'none'; base-uri 'self'";
 for (const f of readdirSync(`${OUT}/src`).filter((n) => n.endsWith('.html'))) {
   const p = `${OUT}/src/${f}`;
   const html = readFileSync(p, 'utf8').replace(

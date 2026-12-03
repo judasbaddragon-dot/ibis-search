@@ -25,6 +25,11 @@
     <div id="notices" aria-live="polite"></div>
 
     <form id="search-form" class="card search" autocomplete="off">
+      <label class="field site-field">
+        <span class="label">Site</span>
+        <select name="provider" id="provider"></select>
+        <small>Onde buscar. O último site escolhido fica lembrado.</small>
+      </label>
       <div class="grid">
         <label class="field">
           <span class="label">Termos no título</span>
@@ -34,7 +39,7 @@
         <label class="field">
           <span class="label">Termo geral (descrição e autor)</span>
           <input name="general" type="search" placeholder="ex.: Ana Maria">
-          <small>Precisa aparecer na descrição ou no nome do canal.</small>
+          <small>Precisa aparecer na descrição ou no nome do autor/canal.</small>
         </label>
         <label class="field">
           <span class="label">Excluir</span>
@@ -105,7 +110,7 @@
   </main>
 
   <footer class="foot muted">
-    Ibis Search é código aberto e não coleta dados. Vídeos tocam no player oficial incorporado.
+    Ibis Search é código aberto e não coleta dados. Vídeos tocam no player oficial incorporado de cada site.
   </footer>
 
   <script src="config.js"></script>

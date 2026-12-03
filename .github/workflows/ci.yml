@@ -1,14 +1,19 @@
-# Checagens automáticas a cada push/PR: testes da montagem da busca + web-ext lint.
+# Checagens automáticas a cada push/PR: testes (busca + provedores), web-ext lint,
+# empacotamento da extensão e geração do site estático (plano B).
 name: CI
 on: [push, pull_request]
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - run: npm ci
       - run: npm test
       - run: npm run lint
+      - run: npm run build
+      - run: npm run build:site
+      - name: Site inclui o player Demo com CSP
+        run: grep -q "frame-src 'self'" site/src/demo-player.html

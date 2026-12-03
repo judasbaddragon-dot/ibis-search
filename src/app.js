@@ -2,19 +2,19 @@
  * app.js — página principal do Ibis Search (a "aba própria").
  *
  * Fluxo:
- *   formulário → api.searchVideos() → filtro campo a campo (query.js)
- *   → lista de resultados → clique → player.js (iframe oficial)
- *   → vídeo termina (ENDED) → remove o player → tela de encerramento.
+ *   formulário (com seletor de site) → adaptador do site (providers/)
+ *   → search() no formato comum → filtro campo a campo (query.js)
+ *   → lista de resultados → clique → player do adaptador (iframe)
+ *   → vídeo termina (onEnded) → remove o player → tela de encerramento.
  */
 /* global IBIS_CONFIG */
-import { matchesFilters, hasPositiveTerms, isVideoId } from './query.js';
-import { searchVideos, formatDuration } from './api.js';
-import { EmbeddedPlayer, STATE, playerErrorMessage } from './player.js';
+import { matchesFilters, hasPositiveTerms } from './query.js';
+import { PROVIDERS, getProvider } from './providers/index.js';
+import { formatSeconds } from './providers/common.js';
 import { loadSettings, saveSettings, isExtension, openOptions } from './storage.js';
 
 const ext = globalThis.browser ?? globalThis.chrome;
 const $ = (id) => document.getElementById(id);
-const PLAYER_ORIGINS = ['https://www.youtube-nocookie.com/*', 'https://www.youtube.com/*', 'https://www.googleapis.com/*'];
 
 const state = {
   settings: null,
@@ -22,8 +22,10 @@ const state = {
   nextPageToken: null,
   shown: 0,
   discarded: 0,
-  current: null, // vídeo tocando { id, title, channelTitle }
+  provider: null, // adaptador do site escolhido (providers/)
+  current: null, // vídeo tocando (formato comum)
   player: null,
+  playerProvider: null,
 };
 
 // ---------- avisos ----------
@@ -51,22 +53,24 @@ function notice(kind, text, action) {
 function clearNotices() { $('notices').replaceChildren(); }
 
 // ---------- permissões (só na extensão) ----------
-async function hasHostPermissions() {
-  if (!isExtension || !ext.permissions) return true;
-  try { return await ext.permissions.contains({ origins: PLAYER_ORIGINS }); } catch (_) { return true; }
+async function hasHostPermissions(origins) {
+  if (!origins.length || !isExtension || !ext.permissions) return true;
+  try { return await ext.permissions.contains({ origins }); } catch (_) { return true; }
 }
 
 async function checkSetup() {
   clearNotices();
-  if (!state.settings.apiKey) {
-    notice('warn', 'Para buscar, cadastre sua própria chave da API de dados (é grátis).', { label: 'Abrir Configurações', onClick: openOptions });
+  const prov = state.provider;
+  if (prov.needsKey && !state.settings.apiKey) {
+    notice('warn', `Para buscar no ${prov.label}, cadastre sua própria chave da API de dados (é grátis). Sem chave, escolha o site "Demo" para testar a interface.`, { label: 'Abrir Configurações', onClick: openOptions });
   }
-  if (!(await hasHostPermissions())) {
-    const n = notice('warn', 'O Ibis Search precisa de permissão para acessar a API e o player de vídeo.', {
+  if (!(await hasHostPermissions(prov.origins))) {
+    const origins = prov.origins;
+    const n = notice('warn', `O Ibis Search precisa de permissão para acessar a API e o player do ${prov.label}.`, {
       label: 'Permitir',
       onClick: async () => {
         // permissions.request precisa vir direto de um clique do usuário.
-        const ok = await ext.permissions.request({ origins: PLAYER_ORIGINS });
+        const ok = await ext.permissions.request({ origins });
         if (ok) { n.remove(); await ensureRefererRule(); }
       },
     });
@@ -98,7 +102,11 @@ async function onSubmit(ev) {
     return;
   }
   const order = $('search-form').elements.order.value;
-  if (order !== state.settings.order) state.settings = await saveSettings({ order });
+  const provider = $('search-form').elements.provider.value;
+  if (order !== state.settings.order || provider !== state.settings.provider) {
+    state.settings = await saveSettings({ order, provider });
+  }
+  state.provider = getProvider(provider);
   state.fields = fields;
   state.nextPageToken = null;
   state.shown = 0;
@@ -113,7 +121,7 @@ async function fetchPage() {
   btn.disabled = true; more.disabled = true;
   btn.textContent = 'Buscando…';
   try {
-    const page = await searchVideos(state.fields, state.settings, state.nextPageToken || undefined);
+    const page = await state.provider.search(state.fields, state.settings, state.nextPageToken || undefined);
     clearNotices();
     $('query-preview').hidden = false;
     $('query-preview').textContent = `Consulta enviada: ${page.query}`;
@@ -155,7 +163,7 @@ function renderResults(items) {
       img.src = v.thumbnail; img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
       thumb.append(img);
     }
-    const d = formatDuration(v.duration);
+    const d = formatSeconds(v.duration);
     if (d) { const s = document.createElement('span'); s.className = 'dur'; s.textContent = d; thumb.append(s); }
 
     const meta = document.createElement('div');
@@ -163,7 +171,7 @@ function renderResults(items) {
     const h = document.createElement('h3'); h.textContent = v.title;
     const p = document.createElement('p');
     const date = v.publishedAt ? new Date(v.publishedAt).toLocaleDateString('pt-BR') : '';
-    p.textContent = [v.channelTitle, date].filter(Boolean).join(' · ');
+    p.textContent = [v.author, date].filter(Boolean).join(' · ');
     meta.append(h, p);
 
     b.append(thumb, meta);
@@ -175,29 +183,29 @@ function renderResults(items) {
 
 // ---------- player e tela de encerramento ----------
 async function play(video) {
+  const prov = getProvider(video.provider || state.provider.id);
   state.current = video;
   $('end-screen').hidden = true;
   $('player-section').hidden = false;
   $('np-title').textContent = video.title || 'Vídeo';
-  $('np-channel').textContent = video.channelTitle || '';
-  await ensureRefererRule();
+  $('np-channel').textContent = [video.author, prov.id === 'demo' ? 'Demo' : prov.label].filter(Boolean).join(' · ');
+  delete document.body.dataset.endScreen;
+  if (prov.origins.length) await ensureRefererRule();
+  if (state.player && state.playerProvider !== prov.id) { state.player.destroy(); state.player = null; }
   if (!state.player) {
-    state.player = new EmbeddedPlayer($('player-box'), {
-      host: state.settings.playerHost,
-      onStateChange: (s) => {
-        document.body.dataset.playerState = String(s); // usado nos testes automáticos
-        if (s === STATE.ENDED) showEndScreen();
-      },
-      onError: (code) => {
-        document.body.dataset.playerError = String(code);
-        const id = state.current?.id;
+    state.playerProvider = prov.id;
+    state.player = prov.createPlayer($('player-box'), {
+      onState: (s) => { document.body.dataset.playerState = s; }, // usado nos testes automáticos
+      onEnded: () => showEndScreen(),
+      onError: (message, code) => {
+        document.body.dataset.playerError = String(code ?? 'erro');
+        const url = state.current?.url;
         stopPlayer();
-        notice('error', playerErrorMessage(code), id ? { link: { href: `https://www.youtube.com/watch?v=${id}`, label: 'Assistir no site original' } } : undefined);
+        notice('error', message, url ? { link: { href: url, label: 'Assistir no site original' } } : undefined);
       },
-    });
+    }, state.settings);
   }
-  state.player.opts.host = state.settings.playerHost;
-  state.player.load(video.id);
+  state.player.load(video, state.settings);
   $('player-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
@@ -283,6 +291,20 @@ function backToResults() {
 // ---------- início ----------
 async function init() {
   state.settings = await loadSettings();
+  const sel = $('search-form').elements.provider;
+  for (const p of PROVIDERS) sel.append(new Option(p.label, p.id));
+  state.provider = getProvider(state.settings.provider);
+  sel.value = state.provider.id;
+  // Lembra o último site escolhido.
+  sel.addEventListener('change', async () => {
+    state.provider = getProvider(sel.value);
+    state.settings = await saveSettings({ provider: state.provider.id });
+    state.nextPageToken = null;
+    $('results').replaceChildren();
+    $('results-section').hidden = true;
+    $('query-preview').hidden = true;
+    await checkSetup();
+  });
   $('search-form').elements.order.value = state.settings.order;
   $('search-form').addEventListener('submit', onSubmit);
   $('load-more').addEventListener('click', fetchPage);
@@ -292,19 +314,25 @@ async function init() {
   $('replay').addEventListener('click', () => state.current && play(state.current));
   await checkSetup();
 
-  // app.html?v=ID toca um vídeo direto; ?end=1 mostra a tela de encerramento
-  // (útil para conferir contato e doação sem esperar um vídeo terminar).
+  // app.html?v=ID toca um vídeo direto (?site=demo&v=demo-ibis para o Demo);
+  // ?end=1 mostra a tela de encerramento (útil para conferir contato e doação
+  // sem esperar um vídeo terminar).
   const params = new URLSearchParams(location.search);
   const v = params.get('v');
-  if (isVideoId(v)) play({ id: v, title: '', channelTitle: '' });
+  const vp = getProvider(params.get('site') || 'youtube');
+  if (v && vp.isValidId(v)) play(vp.find?.(v) || { provider: vp.id, id: v, title: '', author: '', url: vp.watchUrl(v) });
   else if (params.get('end') === '1') {
-    state.current = { id: '', title: params.get('title') || '', channelTitle: '' };
+    state.current = { id: '', title: params.get('title') || '', author: '' };
     showEndScreen();
   }
 
   // Se a chave for salva em outra aba, atualiza sem recarregar.
   if (isExtension && ext.storage?.onChanged) {
-    ext.storage.onChanged.addListener(async () => { state.settings = await loadSettings(); checkSetup(); });
+    ext.storage.onChanged.addListener(async () => {
+      state.settings = await loadSettings();
+      state.provider = getProvider(sel.value);
+      checkSetup();
+    });
   }
 }
 

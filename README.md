@@ -2,7 +2,7 @@
 
 Extensão de Firefox, de código aberto (MIT), para **buscar vídeos com campos separados**: termos no título, termo geral (descrição e autor), exclusões e frase exata. Os resultados aparecem numa aba própria e limpa, e o vídeo toca no **player oficial incorporado**. Funciona no Firefox do computador e do Android. **Não coleta nenhum dado.**
 
-> v1: só a plataforma de vídeos do Google, usando a API de dados oficial (v3) com a **chave do próprio usuário**.
+> v1.1: **seletor de site** no formulário, com uma camada de provedores (um adaptador por site). Sites disponíveis: **YouTube** (API de dados oficial v3 com a **chave do próprio usuário**) e **Demo** (exemplos locais, sem chave e sem internet, para testar a interface). Veja a [seção 15](#15-sites-suportados-v11) para os sites avaliados e por que alguns ficaram de fora.
 
 ![Tocando no computador](docs/screenshots/app-desktop-tocando.png)
 
@@ -23,6 +23,7 @@ Extensão de Firefox, de código aberto (MIT), para **buscar vídeos com campos 
 12. [Regras da plataforma que o código respeita](#12-regras-da-plataforma-que-o-código-respeita)
 13. [Roteiro (próximas versões)](#13-roteiro-próximas-versões)
 14. [Contato, doação e o que ainda falta](#14-contato-doação-e-o-que-ainda-falta)
+15. [Sites suportados (v1.1)](#15-sites-suportados-v11)
 
 ---
 
@@ -103,7 +104,7 @@ Por isso a interface **fica dentro da extensão** (sem servidor). O site estáti
 
 No MV3 o usuário pode negar as permissões de site. Se isso acontecer, a página mostra um aviso com o botão **Permitir**, que chama `permissions.request`.
 
-**CSP das páginas** (manifest): scripts só do pacote; iframes só do player; imagens só das miniaturas; conexões só para `www.googleapis.com`.
+**CSP das páginas** (manifest): scripts só do pacote; iframes só do player e das páginas da própria extensão (`'self'`, para o player Demo); imagens só das miniaturas; conexões só para `www.googleapis.com`.
 
 ## 4. O papel de cada arquivo
 
@@ -113,7 +114,9 @@ No MV3 o usuário pode negar as permissões de site. Se isso acontecer, a págin
 | `src/config.js` | Constantes num lugar só: contato, bloco `DONATION` (o único lugar obrigatório para trocar Pix/PayPal/Patreon), o `Referer` do player, o domínio do player, a URL do plano B e os valores padrão das configurações. |
 | `src/background.js` | Página de fundo. Clique no ícone → abre ou foca a aba do Ibis. Cria a regra de sessão do `declarativeNetRequest` que coloca o `Referer` nas requisições do player feitas pela extensão. |
 | `src/app.html` / `app.css` | A aba própria: formulário, player, tela de encerramento e resultados. CSS mobile primeiro; o cabeçalho **não** é fixo, para nunca cobrir o player. |
-| `src/app.js` | Liga tudo: lê o formulário, chama a API, filtra, desenha os resultados (sempre com `textContent`, nunca `innerHTML`), controla o player e mostra a tela de encerramento no `ENDED`. `app.html?v=ID` toca um vídeo direto. |
+| `src/providers/` | **Camada de provedores (v1.1).** `common.js` define o formato comum (id, título, descrição, autor, miniatura, duração em segundos, url) e o contrato dos adaptadores; `youtube.js` embrulha `api.js` + `player.js`; `demo.js` + `demo-data.js` trazem os exemplos locais; `index.js` registra os sites. |
+| `src/demo-player.html` / `.js` / `.css` | Player de demonstração (página local): "toca" alguns segundos com barra de progresso e avisa o fim por `postMessage`, como um player real. |
+| `src/app.js` | Liga tudo: lê o formulário (inclusive o seletor de site, que fica lembrado), chama o adaptador do site, filtra, desenha os resultados (sempre com `textContent`, nunca `innerHTML`), controla o player e mostra a tela de encerramento no `ENDED`. `app.html?v=ID` toca um vídeo direto (`?site=demo&v=demo-ibis` no Demo). |
 | `src/query.js` | Funções puras: separar termos, normalizar acentos, montar o `q` e conferir cada resultado campo a campo. Testado em `tests/query.test.mjs`. |
 | `src/api.js` | Chamadas à API: `search.list` (100 unidades) + `videos.list` (1 unidade, para pegar a descrição completa e a duração). Traduz erros (cota, chave inválida, API desativada). |
 | `src/player.js` | Cria o `<iframe>` do player (`enablejsapi=1`, `rel=0`, `playsinline=1`) e conversa com ele por `postMessage`. Aceita mensagens só do iframe e do domínio do player. |
@@ -124,6 +127,7 @@ No MV3 o usuário pode negar as permissões de site. Se isso acontecer, a págin
 | `scripts/make-icons.mjs` | Gera os PNGs do ícone (usa `rsvg-convert` ou o pacote Python `cairosvg`). |
 | `scripts/build-site.mjs` | Plano B: gera `site/` com a mesma interface como site estático. |
 | `tests/query.test.mjs` | Testes da montagem e do filtro da busca (`npm test`). |
+| `tests/providers.test.mjs` | Testes da camada de provedores: contrato, formato comum, Demo, mapeamento do YouTube (com `fetch` simulado) e se as origens dos adaptadores batem com o `manifest.json`. |
 | `tests/embed-harness/` | Bancada que testou o player dentro de `moz-extension://` (seção 2). |
 | `docs/screenshots/` | Prints dos testes. |
 | `web-ext-config.mjs` | Diz ao `web-ext` o que **não** entra no pacote (testes, scripts, docs…). |
@@ -291,7 +295,7 @@ Num site `https://` o navegador envia o `Referer` sozinho, então o player funci
 - Traduções (`_locales/`) para inglês e espanhol.
 - Filtros extras da API: duração (`videoDuration`), data (`publishedAfter`), legendas (`videoCaption`).
 - Histórico local opcional (desligado por padrão).
-- Outras plataformas de vídeo.
+- Outras plataformas de vídeo: a camada de provedores (v1.1) já está pronta; veja na seção 15 o que falta em cada site avaliado.
 
 ## 14. Contato, doação e o que ainda falta
 
@@ -325,6 +329,37 @@ DONATION: Object.freeze({
 - `DONATION.url` (e o texto) quando existirem PayPal e/ou Patreon.
 
 Já preenchido: o ID `gecko` é `ibis-search@toryu`; `homepage_url` aponta para o repositório; `PLAYER_REFERER` usa `https://judasbaddragon-dot.github.io/ibis-search/`; `HOSTED_UI_URL` fica vazio enquanto o player interno funcionar.
+
+
+## 15. Sites suportados (v1.1)
+
+O formulário tem um campo **Site**. O último site escolhido fica salvo (em `storage.local`, junto das outras preferências). Cada site é um **adaptador** em `src/providers/` com o mesmo contrato:
+
+- `search(campos, configurações, página)` → `{ items, nextPageToken, query }`, com cada item no formato comum `{ provider, id, title, description, author, thumbnail, duration (segundos), url, publishedAt }` (mais `channelTitle` = `author`, o nome que o `matchesFilters` usa);
+- `createPlayer(caixa, { onState, onEnded, onError })` → `{ load(item), destroy() }`. O `onEnded` dispara a tela de encerramento.
+
+`query.js` e `matchesFilters` **não mudaram**: todo site passa pelo mesmo filtro campo a campo. Para incluir um site novo, crie o adaptador, registre em `providers/index.js` e libere **só os domínios dele** no `manifest.json` (`host_permissions` e CSP `connect-src`/`frame-src`). O teste `providers.test.mjs` falha se as origens dos adaptadores não baterem com o manifest.
+
+| Site | Situação | Busca | Player / fim do vídeo |
+|---|---|---|---|
+| **YouTube** | ✅ incluído | API de dados v3, chave do usuário | iframe oficial + `postMessage` (estado 0) + regra de `Referer` |
+| **Demo** | ✅ incluído | catálogo local de 12 vídeos de exemplo, páginas de 6 | `demo-player.html` local, avisa o fim por `postMessage` |
+| Dailymotion | ❌ fora | API pública funciona sem chave (testada) | Desde 2026 o embed **exige um Player ID** criado numa conta do Dailymotion Studio; sem ele, `geo.dailymotion.com/player.html` responde **403** (testado, inclusive com `Referer`). E o evento de fim só existe pela biblioteca JS remota do player, que a CSP do MV3 e a AMO não permitem; o iframe puro não manda eventos. |
+| Niconico | ❌ fora | Snapshot Search API funciona sem chave (testada, com `_context`) | O player embed decide para quem mandar os eventos pelo `document.referrer`; páginas `moz-extension://` não têm referrer, então **nenhum evento chega** (testado: 0 mensagens; num site http comum chegam). Além disso, no teste o vídeo não tocou (`unexpected_error`) e os termos da API proíbem uso "com fins lucrativos", o que conflita com o bloco de doação. |
+| Bilibili | ❌ fora | Não há API pública oficial de busca; os endpoints do site são internos, com assinatura `wbi` e proteção antirrobô | — |
+| Vimeo | ❌ fora | A API exige token (testado: erro 8003 "app didn't receive the user's credentials") | — |
+
+Permissões: a v1.1 **não pediu nenhum domínio novo** (os sites incluídos são o YouTube, que já existia, e o Demo, que é local). A única mudança na CSP é `frame-src 'self'`, para o player Demo. Nenhuma regra de `Referer` nova. Continua sem coleta de dados.
+
+**Como foi testado (3/dez/2026, Firefox 161.0.1 headless):**
+- `npm test`: 21 testes (13 da busca + 8 dos provedores).
+- Extensão real com um script de teste injetado numa cópia: escolher **Demo** → título `bolo`, excluir `"sem glúten"` → 1 resultado (5 descartados) → clique → player Demo → fim → tela de encerramento, com o player removido. Ao reabrir a aba, o seletor voltou em **Demo** (último site lembrado).
+- `app.html?site=demo&v=demo-ibis` e `app.html?site=youtube&v=tCDvOQI3pco` (vídeo de 11 s): os dois chegaram ao fim e mostraram a tela de encerramento.
+- Busca real no YouTube pelo adaptador (`bolo cenoura`, excluir `chocolate`): 14 itens no formato comum, 2 passaram no filtro.
+
+| Resultados (Demo) | Tocando (Demo) | Encerramento |
+|---|---|---|
+| ![Resultados Demo](docs/screenshots/v11-demo-resultados.png) | ![Tocando Demo](docs/screenshots/v11-demo-tocando.png) | ![Encerramento](docs/screenshots/v11-demo-encerramento.png) |
 
 ## Licença
 
