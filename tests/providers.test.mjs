@@ -16,7 +16,7 @@ const COMMON_KEYS = ['provider', 'id', 'title', 'description', 'author', 'channe
 
 test('registro: ids únicos, contrato completo, padrão youtube', () => {
   assert.equal(DEFAULT_PROVIDER, 'youtube');
-  assert.deepEqual(PROVIDERS.map((p) => p.id), ['youtube', 'demo']);
+  assert.deepEqual(PROVIDERS.map((p) => p.id), ['youtube', 'demo', 'wildcard']);
   for (const p of PROVIDERS) {
     assert.equal(typeof p.label, 'string');
     assert.equal(typeof p.needsKey, 'boolean');

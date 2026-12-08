@@ -80,8 +80,47 @@ api.runtime.onMessage.addListener((msg) => {
   if (msg && msg.type === 'ibis:ensure-referer-rule') {
     return ensureRefererRule().then(() => ({ ok: true }), (e) => ({ ok: false, error: String(e) }));
   }
+  if (msg && msg.type === 'ibis:save-wildcard-mapping') {
+    return saveWildcardMapping(msg.mapping).then(() => ({ ok: true }), (e) => ({ ok: false, error: String(e) }));
+  }
+  if (msg && msg.type === 'ibis:inject-picker') {
+    return injectPicker(msg.tabId).then(() => ({ ok: true }), (e) => ({ ok: false, error: String(e) }));
+  }
   return undefined;
 });
+
+// --- Provedor Coringa (qualquer site mapeado pelo usuário) -----------------
+// O picker (content script) roda na página do site e manda o mapeamento
+// para cá. Guardamos por domínio em 'ibisWildcardMappings' e ativamos o
+// mapeamento como settings.wildcard, para o adaptador usar na busca.
+const WILDCARD_KEY = 'ibisWildcardMappings';
+
+async function saveWildcardMapping(mapping) {
+  const domain = String(mapping?.domain || '').replace(/^www\./, '');
+  const tpl = String(mapping?.searchUrlTemplate || '');
+  if (!domain) throw new Error('mapeamento sem domínio');
+  if (!tpl.includes('{q}')) throw new Error('searchUrlTemplate precisa conter {q}');
+  for (const f of ['item', 'title', 'link']) {
+    if (!String(mapping[f] || '').trim()) throw new Error(`${f}: seletor obrigatório`);
+  }
+  const all = (await api.storage.local.get(WILDCARD_KEY))[WILDCARD_KEY] || {};
+  all[domain] = { ...mapping, domain };
+  await api.storage.local.set({ [WILDCARD_KEY]: all });
+  const settings = (await api.storage.local.get('ibisSettings')).ibisSettings || {};
+  await api.storage.local.set({ ibisSettings: { ...settings, wildcard: all[domain], provider: 'wildcard' } });
+}
+
+// Injeta o picker na aba indicada (activeTab + scripting, sob demanda;
+// não há content script permanente nem <all_urls> no manifest).
+async function injectPicker(tabId) {
+  let id = tabId;
+  if (!id) {
+    const [tab] = await api.tabs.query({ active: true, currentWindow: true });
+    id = tab?.id;
+  }
+  if (!id) throw new Error('nenhuma aba ativa');
+  await api.scripting.executeScript({ target: { tabId: id }, files: ['src/wildcard/picker.js'] });
+}
 
 // Também roda sempre que a página de fundo acorda.
 ensureRefererRule().catch((e) => console.error('[Ibis] regra Referer:', e));
