@@ -71,6 +71,9 @@ globalThis.IBIS_CONFIG = Object.freeze({
     relevanceLanguage: 'pt',
     order: 'relevance',  // relevance | date | viewCount | rating
     playerHost: 'www.youtube-nocookie.com',
+    // Provedor Coringa: mapeamento ativo (salvo pelo "Mapear este site").
+    // null = nenhum site mapeado ainda; a busca do Coringa pede o mapeamento.
+    wildcard: null,
     // Override opcional da doação, só neste navegador. Vazio = usa DONATION.
     donationMethod: '',
     donationText: '',

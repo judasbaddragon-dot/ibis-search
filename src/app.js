@@ -288,6 +288,36 @@ function backToResults() {
   ($('results-section').hidden ? $('search-form') : $('results-section')).scrollIntoView({ behavior: 'smooth' });
 }
 
+// ---------- Provedor Coringa: mapear um site ----------
+// Pergunta a URL, abre o site numa aba e injeta o picker lá: o detector
+// lista os campos que encontrou e o usuário corrige clicando nos elementos.
+// O mapeamento salvo vira o provedor "Coringa" no seletor de site.
+async function mapSite() {
+  if (!isExtension || !ext?.tabs?.create) {
+    notice('info', 'Para mapear um site, use a extensão instalada no Firefox (não o site estático).');
+    return;
+  }
+  const raw = prompt('URL do site para mapear (ex.: https://exemplo.com/busca):');
+  if (!raw) return;
+  let url;
+  try { url = new URL(raw.includes('://') ? raw : `https://${raw}`).href; } catch (_) {
+    notice('error', 'URL inválida.');
+    return;
+  }
+  const tab = await ext.tabs.create({ url });
+  const onUpdated = async (tabId, info) => {
+    if (tabId !== tab.id || info.status !== 'complete') return;
+    ext.tabs.onUpdated.removeListener(onUpdated);
+    try {
+      await ext.runtime.sendMessage({ type: 'ibis:inject-picker', tabId: tab.id });
+      notice('info', 'Picker aberto na aba do site. Escolha os campos e salve o mapeamento.');
+    } catch (e) {
+      notice('error', `Não consegui abrir o picker: ${e.message || e}`);
+    }
+  };
+  ext.tabs.onUpdated.addListener(onUpdated);
+}
+
 // ---------- início ----------
 async function init() {
   state.settings = await loadSettings();
@@ -309,6 +339,7 @@ async function init() {
   $('search-form').addEventListener('submit', onSubmit);
   $('load-more').addEventListener('click', fetchPage);
   $('open-options').addEventListener('click', openOptions);
+  $('map-site').addEventListener('click', mapSite);
   $('back-to-results').addEventListener('click', backToResults);
   $('end-back').addEventListener('click', backToResults);
   $('replay').addEventListener('click', () => state.current && play(state.current));
