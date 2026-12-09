@@ -6,3 +6,6 @@ site/
 
 # local web-ext signing state (do not commit)
 .amo-upload-uuid
+pacotes/
+tests/live-results.json
+tests/fixtures/*-[0-9][0-9].html

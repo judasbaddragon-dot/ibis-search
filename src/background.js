@@ -2,7 +2,7 @@
  * background.js — página de fundo (event page) da extensão.
  *
  * Responsabilidades:
- * 1. Clique no ícone → abre (ou foca) a aba do Ibis Search.
+ * 1. Clique no ícone → abre (ou foca) a aba do Ibis Search (modo Sites).
  * 2. Registra a regra de rede que coloca o cabeçalho Referer nas requisições
  *    do player, SOMENTE quando a requisição parte das páginas desta extensão.
  *    Sem isso o player mostra "Erro 153 — erro de configuração do player"
@@ -13,7 +13,8 @@ const api = globalThis.browser ?? globalThis.chrome;
 const RULE_ID = 1;
 
 function appUrl() {
-  return IBIS_CONFIG.HOSTED_UI_URL || api.runtime.getURL('src/app.html');
+  // v2: o ícone abre a busca em qualquer site; a de vídeos fica na aba "Vídeos".
+  return api.runtime.getURL('src/web.html');
 }
 
 async function openApp() {

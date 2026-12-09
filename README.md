@@ -1,8 +1,17 @@
 # Ibis Search
 
-Extensão de Firefox, de código aberto (MIT), para **buscar vídeos com campos separados**: termos no título, termo geral (descrição e autor), exclusões e frase exata. Os resultados aparecem numa aba própria e limpa, e o vídeo toca no **player oficial incorporado**. Funciona no Firefox do computador e do Android. **Não coleta nenhum dado.**
+Extensão de Firefox, de código aberto (MIT), com **dois modos**, no computador e no Android:
 
+- **Sites (novo na v2.0):** busca avançada em **qualquer site**, sem lista de sites pré-definida e **sem API nem chave**. Você digita o endereço (ex.: `pt.wikipedia.org`), **sem abrir o site**, preenche *todas estas palavras*, *frase exata*, *qualquer uma destas* e *excluir* (e, se quiser, tipo de arquivo e data), e os resultados aparecem numa **página própria e limpa** do Ibis: título, trecho, endereço e origem. Tocar num resultado abre a página. Veja a [seção 16](#16-busca-em-qualquer-site-v20).
+- **Vídeos:** busca de vídeos com campos separados (título, descrição/autor, exclusões, frase exata) e player oficial incorporado, como na v1.
+
+**Não coleta nenhum dado.** Tudo fica no seu aparelho.
+
+> v2.0: modo **Sites** (motor universal: OpenSearch → formulário de busca → padrões de endereço → buscador da web com `site:`). O ícone da extensão agora abre o modo Sites; o modo Vídeos fica na aba **Vídeos**, sem mudanças.
+>
 > v1.1: **seletor de site** no formulário, com uma camada de provedores (um adaptador por site). Sites disponíveis: **YouTube** (API de dados oficial v3 com a **chave do próprio usuário**) e **Demo** (exemplos locais, sem chave e sem internet, para testar a interface). Veja a [seção 15](#15-sites-suportados-v11) para os sites avaliados e por que alguns ficaram de fora.
+
+![Modo Sites no celular: busca na Wikipédia](docs/screenshots/v2-celular-wikipedia.png)
 
 ![Tocando no computador](docs/screenshots/app-desktop-tocando.png)
 
@@ -24,6 +33,7 @@ Extensão de Firefox, de código aberto (MIT), para **buscar vídeos com campos 
 13. [Roteiro (próximas versões)](#13-roteiro-próximas-versões)
 14. [Contato, doação e o que ainda falta](#14-contato-doação-e-o-que-ainda-falta)
 15. [Sites suportados (v1.1)](#15-sites-suportados-v11)
+16. [Busca em qualquer site (v2.0)](#16-busca-em-qualquer-site-v20)
 
 ---
 
@@ -202,8 +212,8 @@ Funciona no **Firefox normal** do Galaxy A54 (não precisa do Nightly). O pacote
 Quando tiver as credenciais e quiser testar, no computador com o repositório:
 
 ```bash
-npx web-ext sign --source-dir . --channel=unlisted --api-key=SEU_JWT_ISSUER --api-secret=SEU_JWT_SECRET
-# → gera um .xpi assinado em web-ext-artifacts/
+npx web-ext sign --source-dir . --channel=unlisted --artifacts-dir pacotes --api-key=SEU_JWT_ISSUER --api-secret=SEU_JWT_SECRET
+# → gera um .xpi assinado em pacotes/
 ```
 
 `--channel=unlisted` pede só a assinatura, **sem** listar na loja. Na primeira vez o ID `ibis-search@toryu` fica preso a essa extensão, listada ou não.
@@ -216,7 +226,7 @@ npx web-ext sign --source-dir . --channel=unlisted --api-key=SEU_JWT_ISSUER --ap
 5. Escolha o `.xpi` → confira as permissões → **Adicionar**.
 6. Abra ☰ → **Extensões** → **Ibis Search**. Cadastre a chave da API nas Configurações e faça uma busca de teste. Confirme se o vídeo toca até o fim e se a tela de encerramento aparece (contato e Pix). Isso é o que ainda falta confirmar no Android.
 
-Não rode o `web-ext sign` até ter as credenciais e decidir testar. O `.zip` em `web-ext-artifacts/` **não** instala no Firefox de lançamento do Android.
+Não rode o `web-ext sign` até ter as credenciais e decidir testar. O `.zip` em `pacotes/` **não** instala no Firefox de lançamento do Android.
 
 ### Alternativa: cabo USB no seu computador (desenvolvimento)
 
@@ -240,7 +250,7 @@ Se o Galaxy A54 estiver no cabo no *seu* computador, com o repositório, dá par
 
 ```bash
 npm run build
-# → web-ext-artifacts/ibis_search-1.0.1.zip  (pacote NÃO assinado, pronto para envio)
+# → pacotes/ibis_search-2.0.0.zip  (pacote NÃO assinado)
 ```
 
 Publicar (precisa da sua conta Mozilla de desenvolvedor):
@@ -360,6 +370,101 @@ Permissões: a v1.1 **não pediu nenhum domínio novo** (os sites incluídos sã
 | Resultados (Demo) | Tocando (Demo) | Encerramento |
 |---|---|---|
 | ![Resultados Demo](docs/screenshots/v11-demo-resultados.png) | ![Tocando Demo](docs/screenshots/v11-demo-tocando.png) | ![Encerramento](docs/screenshots/v11-demo-encerramento.png) |
+
+## 16. Busca em qualquer site (v2.0)
+
+### Como usar
+1. Toque no ícone do Ibis (no Android: ☰ → **Extensões** → **Ibis Search**). Abre a aba **Sites**.
+2. Em **Site**, digite ou cole o endereço: `example.com`, `www.loja.com.br/blog` ou uma URL completa. Não precisa abrir o site.
+3. Preencha os campos: **Todas estas palavras**, **Frase exata**, **Qualquer uma destas**, **Excluir**. Em **Mais opções**: tipo de arquivo, data e "Como buscar" (automático, só o site, só a web).
+4. **Buscar.** Na primeira vez em cada site, o Firefox pergunta se o Ibis pode acessar aquele site (e os buscadores de reserva). Toque em **Permitir**. Para não ser perguntado a cada site novo, use **Sites aprendidos → Permitir todos os sites de uma vez**.
+5. Os resultados aparecem na própria página do Ibis, com o **método usado** em destaque. Tocar num resultado abre a página numa aba nova. Os que os filtros descartaram ficam numa lista recolhida ("ver mesmo assim"), com o motivo.
+
+### Como o motor funciona (sem API, sem chave)
+```
+endereço ─► receita guardada? ──sim──────────────────────────────┐
+              │ não                                               ▼
+              ▼                                      baixa a página de resultados
+   1. OpenSearch (<link rel="search"> → template)       do próprio site
+   2. <form> de busca da página (action + campo)              │
+   3. padrões: /search?q=  ?s= (WordPress)  ?query= …         ▼
+                                                  extração genérica (blocos repetidos
+                                                  com link + título; tira menu,
+                                                  lateral, rodapé, paginação)
+                                                              │
+                          resultados com as palavras? ──não──►  buscador da web com site:
+                                    │ sim                     DuckDuckGo → DuckDuckGo Lite
+                                    ▼                         → Bing → Mojeek (HTML, sem chave)
+                       filtros no aparelho: exclusões, frase exata,
+                       "qualquer uma", tipo de arquivo, data
+                                    ▼
+                         lista própria do Ibis (método rotulado)
+```
+- **Receitas por domínio** ficam em `storage.local` (`ibisSites`). Só é guardada a receita que **de fato** trouxe resultados. "Esquecer" apaga.
+- **Site que ignora a busca:** se a página devolvida não tem as palavras buscadas em pelo menos 1/4 dos itens (o site devolveu a página inicial, por exemplo), isso não conta como resultado e o Ibis passa para o próximo método.
+- **MediaWiki** (Wikipédia e outras wikis): o Ibis acrescenta `fulltext=1` para receber a lista de resultados em vez de pular direto para o artigo de mesmo título. Se outro site abrir direto uma página, ela vira 1 resultado e o Ibis completa com o buscador da web.
+- **Consulta do site × da web:** para a busca do site vão só as palavras e a frase (buscas de site raramente entendem operadores). Para a web vai a consulta completa: `site:dominio palavras "frase" a OR b -excluir filetype:pdf`. A consulta enviada aparece na tela.
+- **Tipo de arquivo** usa sempre o buscador da web. **Data** filtra de verdade no buscador da web; na busca do site, só onde a página mostra `<time datetime>`.
+- **Verificação anti-robô** (Cloudflare, Anubis etc.) é detectada e tratada como "site não legível": vai para a web.
+- Sem cookies (`credentials: 'omit'`), tempo limite de 15 s por página, charset respeitado (sites em ISO-8859-1 funcionam).
+
+### Arquivos novos
+| Arquivo | Papel |
+|---|---|
+| `src/web.html`, `src/web.js` | Página **Sites**: formulário, pedido de permissão no clique, lista de resultados, sites aprendidos. |
+| `src/web/engine.js` | O motor: descoberta, extração genérica, buscadores de reserva, filtros. Módulo puro (recebe `fetch`/`DOMParser` de fora), por isso roda igual no Firefox e no Node. |
+| `src/web/fetch.js` | Baixa uma página sem cookies, com tempo limite e decodificação pelo charset. |
+| `tests/web-engine.test.mjs` | Testes offline (jsdom): descoberta, extração, filtros, fallback, manifesto. Rodam no `npm test`. |
+| `tests/live-sites.mjs` | Teste **ao vivo** contra sites reais (`npm run test:live`). `SAVE=1` guarda as páginas em `tests/fixtures/`. |
+| `tests/e2e/run_web.py` | Teste ponta a ponta no **Firefox de verdade** (headless): instala a extensão, preenche, busca e tira prints. |
+
+### Permissões (por que e como)
+- `optional_host_permissions: ["*://*/*"]`: **opcional**. A extensão instala sem acesso a site nenhum; o Firefox pergunta **na hora**, site por site (o pedido sai do clique em Buscar, como o Firefox exige). No Android isso funciona a partir do Firefox 128; a extensão exige 142+.
+- A permissão serve só para a página do Ibis **ler as páginas de resultados**. Não há scripts de conteúdo: o Ibis não lê nem altera as páginas que você visita.
+- CSP: `connect-src 'self' https:` (só HTTPS; endereços `http://` são promovidos para `https://`).
+
+### Testes (9 de dezembro de 2026)
+- `npm test`: **35/35** (14 novos do motor + os 21 da v1, inalterados).
+- `npx web-ext lint`: **0 erros, 0 avisos**.
+- Firefox 162 headless de verdade (`tests/e2e/run_web.py`, tela de celular 412×915 e desktop): busca na Wikipédia, no blog da Mozilla, na Allbirds e na BBC funcionou dentro da extensão, com o pedido de permissão aceito e a receita guardada.
+
+**Ao vivo, por site** (`npm run test:live`, rodado de um servidor em datacenter, sem cookies):
+
+| Tipo | Site | Resultado |
+|---|---|---|
+| Blog WordPress | `blog.mozilla.org` | ✅ Busca do site, descoberta pelo **formulário** (`/en/?s=`). 12 resultados; 6 descartados pela exclusão `advertising`. |
+| Wikipédia | `pt.wikipedia.org`, `en.wikipedia.org` | ✅ Busca do site, descoberta pelo **OpenSearch**. 16–19 resultados com trechos. |
+| Notícias | `www.bbc.com` | ✅ Busca do site por **padrão** (`/search?q=`). 9 resultados. |
+| Notícias | `www.cnnbrasil.com.br` | ↪️ O formulário e o `?s=` devolvem as últimas notícias, sem relação com a busca. Detectado; vai para a web. |
+| Notícias | `apnews.com` | ↪️ HTTP 403 anti-robô para o servidor de teste; vai para a web. No primeiro teste o DuckDuckGo devolveu 10 resultados de `apnews.com`. |
+| Fórum | `discourse.mozilla.org` | ↪️ Discourse monta a busca por JavaScript: OpenSearch achado, HTML sem resultados. Vai para a web (o parser do DuckDuckGo Lite foi validado com uma página real deste fórum, salva em `tests/fixtures/`). |
+| Fórum | `forums.debian.net` (phpBB) | ↪️ Verificação anti-robô (Anubis) detectada; vai para a web. |
+| E-commerce | `www.allbirds.com` (Shopify) | ✅ Busca do site por **padrão** (`/search?q=`). 21 produtos com "wool" e a frase "runner". |
+| E-commerce | `www.mercadolivre.com.br` | ↪️ Para o servidor de teste, o site manda para uma "verificação de conta". Vai para a web. No celular ainda não foi testado. |
+| E-commerce | `books.toscrape.com` | ↪️ Sem busca; o `?s=` devolve a home. Detectado (nenhum item com a palavra); vai para a web. |
+| Site JS | `react.dev` | ↪️ Sem busca no HTML (usa Algolia por JavaScript). Vai para a web. |
+
+**Buscadores de reserva:** na primeira rodada, o DuckDuckGo HTML respondeu de verdade (resultados com `site:` para `pt.wikipedia.org`, `apnews.com` e `wordpress.org`). Depois de algumas consultas seguidas, o DuckDuckGo, o DuckDuckGo Lite e o Mojeek passaram a pedir verificação anti-robô para o IP do servidor de teste, e o Bing passou a ignorar o `site:`. O Ibis detecta isso, diz na tela quais buscadores falharam e oferece o link **Abrir esta busca no DuckDuckGo** (no navegador do celular ela costuma passar). Em casa ou no 4G, com um IP comum, esses buscadores costumam responder normalmente, mas **isso ainda precisa ser confirmado no Galaxy A54**.
+
+![Fallback quando todos os buscadores bloqueiam](docs/screenshots/v2-celular-fallback-bloqueado.png)
+
+### Limites conhecidos (modo Sites)
+- **Sites que só montam a lista por JavaScript** (Discourse, lojas em React/Next, Algolia): a página baixada não tem os resultados. O Ibis não executa o JavaScript do site (por segurança), então usa o buscador da web com `site:`, que depende do que o buscador indexou.
+- **Verificações anti-robô** (Cloudflare, Anubis, DataDome) e páginas que pedem login: como o Ibis não manda cookies, a verificação que você já passou no navegador não vale para ele. Vai para a web.
+- **Buscadores de reserva** podem limitar muitas consultas seguidas (verificação anti-robô). O Ibis tenta quatro, em ordem, e mostra o link manual.
+- **Heurística genérica:** em layouts incomuns o trecho pode vir com texto de botão ("Quick add", preço) ou um título incompleto; a lista ainda aponta para as páginas certas.
+- **Filtro de frase exata e exclusões** olham título, trecho e endereço. Se a frase só aparece no corpo da página, o resultado vai para "descartados" (dá para ver mesmo assim).
+- **Sem "carregar mais"** no modo Sites por enquanto: vem a primeira página de resultados de cada método.
+- **Só HTTPS.**
+- **Modo site estático (plano B):** a busca em qualquer site só funciona dentro da extensão, porque uma página comum não pode ler outros sites (CORS).
+
+### Instalar a v2.0 no Galaxy A54
+O Firefox de lançamento do Android só instala pacotes **assinados pela Mozilla**. O `.zip` de `npm run build` serve para o computador (`about:debugging` → Carregar extensão temporária) e para o caminho do cabo USB (seção 8).
+1. Gere o XPI assinado e **não listado** (não aparece na loja): `npx web-ext sign --source-dir . --channel=unlisted --artifacts-dir pacotes --api-key=SEU_JWT_ISSUER --api-secret=SEU_JWT_SECRET`. As credenciais são as da AMO (Ferramentas → Gerenciar credenciais de API).
+2. Mande o `pacotes/ibis_search-2.0.0.xpi` para o celular.
+3. Firefox → ☰ → Configurações → Sobre o Firefox → toque 5 vezes no logo → volte → **Instalar extensão a partir de um arquivo** → escolha o `.xpi` → **Adicionar**.
+4. Se a v1 já estiver instalada, a v2 entra por cima (mesmo ID `ibis-search@toryu`), mantendo a chave e as preferências.
+5. Abra ☰ → Extensões → Ibis Search, digite um site e busque. Na primeira busca o Firefox pede a permissão do site: **Permitir**.
 
 ## Licença
 

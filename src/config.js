@@ -58,6 +58,8 @@ globalThis.IBIS_CONFIG = Object.freeze({
   // Deixe '' enquanto o player funcionar dentro da extensão (o ícone abre
   // a página interna). Se um dia o Referer interno deixar de funcionar,
   // coloque essa URL aqui para o ícone abrir o site hospedado.
+  // v2.0: o ícone passou a abrir src/web.html (modo Sites); este valor não é
+  // mais usado pelo ícone e fica só como referência do plano B do player.
   HOSTED_UI_URL: '',
 
   // API de dados (v3).
