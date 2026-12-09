@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>Ibis Search — buscar em qualquer site</title>
+  <link rel="icon" href="../icons/ibis.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body class="web-mode">
+  <header class="topbar">
+    <a class="brand" href="web.html" aria-label="Ibis Search, início">
+      <img src="../icons/ibis.svg" alt="" width="32" height="32">
+      <span>Ibis Search</span>
+    </a>
+    <nav class="topnav" aria-label="Modos">
+      <a href="web.html" class="link-btn tab" aria-current="page">Sites</a>
+      <a href="app.html" class="link-btn tab">Vídeos</a>
+      <a href="privacy.html" class="link-btn">Privacidade</a>
+    </nav>
+  </header>
+
+  <main>
+    <div id="notices" aria-live="polite"></div>
+
+    <form id="web-form" class="card search" autocomplete="off" novalidate>
+      <label class="field site-field wide">
+        <span class="label">Site</span>
+        <input name="site" id="site" type="text" inputmode="url" autocapitalize="off" spellcheck="false" list="known-sites" placeholder="ex.: pt.wikipedia.org ou https://blog.exemplo.com">
+        <datalist id="known-sites"></datalist>
+        <small>Digite ou cole o endereço. Não precisa abrir o site: o Ibis descobre sozinho como ele pesquisa.</small>
+      </label>
+      <div class="grid">
+        <label class="field">
+          <span class="label">Todas estas palavras</span>
+          <input name="all" type="search" placeholder="ex.: dragão japonês">
+        </label>
+        <label class="field">
+          <span class="label">Frase exata</span>
+          <input name="phrase" type="search" placeholder="ex.: tatuagem de dragão">
+          <small>Exatamente nesta ordem, no título ou no trecho.</small>
+        </label>
+        <label class="field">
+          <span class="label">Qualquer uma destas</span>
+          <input name="any" type="search" placeholder="ex.: ryu, tatsu">
+          <small>Basta uma aparecer. Separe por vírgula ou espaço.</small>
+        </label>
+        <label class="field">
+          <span class="label">Excluir</span>
+          <input name="exclude" type="search" placeholder="ex.: filme, &quot;dragon ball&quot;">
+          <small>Nenhuma destas pode aparecer. Use aspas para expressões.</small>
+        </label>
+      </div>
+      <details class="more-opts">
+        <summary>Mais opções</summary>
+        <div class="grid">
+          <label class="field">
+            <span class="label">Tipo de arquivo</span>
+            <select name="filetype">
+              <option value="">Qualquer</option>
+              <option value="pdf">PDF</option>
+              <option value="doc">Word (.doc)</option>
+              <option value="docx">Word (.docx)</option>
+              <option value="xls">Excel (.xls)</option>
+              <option value="xlsx">Excel (.xlsx)</option>
+              <option value="ppt">PowerPoint (.ppt)</option>
+              <option value="pptx">PowerPoint (.pptx)</option>
+              <option value="odt">OpenDocument (.odt)</option>
+              <option value="txt">Texto (.txt)</option>
+              <option value="csv">CSV</option>
+              <option value="epub">EPUB</option>
+            </select>
+            <small>Usa o buscador da web (<code>filetype:</code>).</small>
+          </label>
+          <label class="field">
+            <span class="label">Data</span>
+            <select name="date">
+              <option value="">Qualquer data</option>
+              <option value="d">Último dia</option>
+              <option value="w">Última semana</option>
+              <option value="m">Último mês</option>
+              <option value="y">Último ano</option>
+            </select>
+            <small>No buscador da web filtra de verdade; na busca do site, só onde a página mostra a data.</small>
+          </label>
+          <label class="field">
+            <span class="label">Como buscar</span>
+            <select name="mode">
+              <option value="auto">Automático (site primeiro, depois a web)</option>
+              <option value="site">Só a busca do próprio site</option>
+              <option value="web">Só o buscador da web (site:)</option>
+            </select>
+          </label>
+        </div>
+      </details>
+      <div class="actions">
+        <button type="button" id="clear-btn">Limpar</button>
+        <button type="submit" class="primary" id="search-btn">Buscar</button>
+      </div>
+    </form>
+
+    <section id="status-card" class="card method" hidden aria-live="polite">
+      <p id="method-line" class="method-line"></p>
+      <p id="query-line" class="query-preview"></p>
+      <ul id="notes" class="notes"></ul>
+      <p class="method-links"><a id="open-on-site" href="#" target="_blank" rel="noopener noreferrer" hidden>Abrir esta busca no site ↗</a></p>
+    </section>
+
+    <section id="results-section" hidden>
+      <p id="results-info" class="muted"></p>
+      <ol id="results" class="web-results"></ol>
+      <details id="dropped-box" class="card dropped" hidden>
+        <summary id="dropped-summary"></summary>
+        <ol id="dropped" class="web-results"></ol>
+      </details>
+    </section>
+
+    <details id="learned-box" class="card learned">
+      <summary>Sites aprendidos <span id="learned-count" class="muted"></span></summary>
+      <p class="muted small">Receitas de busca guardadas só neste aparelho. Toque num site para usá-lo.</p>
+      <ul id="learned" class="learned-list"></ul>
+      <div class="row">
+        <button type="button" id="grant-all">Permitir todos os sites de uma vez</button>
+        <button type="button" id="forget-all">Esquecer todos</button>
+      </div>
+      <small class="muted">Sem "permitir todos", o Firefox pede permissão uma vez para cada site novo.</small>
+    </details>
+  </main>
+
+  <footer class="foot muted">
+    Ibis Search é código aberto e não coleta dados. As buscas saem direto do seu navegador para o site (ou buscador) escolhido, sem cookies.
+  </footer>
+
+  <script type="module" src="web.js"></script>
+</body>
+</html>

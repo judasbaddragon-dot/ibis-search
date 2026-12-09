@@ -9,8 +9,8 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="app.html"><img src="../icons/ibis.svg" alt="" width="32" height="32"><span>Ibis Search</span></a>
-    <nav class="topnav"><a href="app.html" class="link-btn">Buscar</a></nav>
+    <a class="brand" href="web.html"><img src="../icons/ibis.svg" alt="" width="32" height="32"><span>Ibis Search</span></a>
+    <nav class="topnav"><a href="web.html" class="link-btn">Sites</a><a href="app.html" class="link-btn">Vídeos</a></nav>
   </header>
   <main class="page card">
     <h1>Política de privacidade</h1>
@@ -18,9 +18,18 @@
     <h2>O que fica no seu aparelho</h2>
     <ul>
       <li>Sua chave de API e suas preferências (resultados por página, região, idioma, filtro de conteúdo, domínio do player e, se você preencher, um texto/link de doação só deste navegador), no armazenamento local da extensão. Você apaga tudo removendo a extensão.</li>
-      <li>Nenhum histórico de busca ou de vídeos assistidos é salvo pela extensão.</li>
+      <li>Modo Sites: as receitas de busca dos sites que você usou (ex.: <code>pt.wikipedia.org → OpenSearch</code>) e o último site/modo escolhidos. Apague em <em>Sites aprendidos → Esquecer</em>.</li>
+      <li>Nenhum histórico de busca, de resultados ou de vídeos assistidos é salvo pela extensão.</li>
     </ul>
-    <h2>Com quem o navegador conversa</h2>
+    <h2>Com quem o navegador conversa — modo Sites</h2>
+    <ul>
+      <li><strong>O site que você digitou</strong>: recebe o pedido da página inicial (para descobrir a busca) e da página de resultados, com seus termos. Sem cookies: o site não recebe sua sessão nem seu login.</li>
+      <li><strong>Buscadores públicos</strong>, só quando o site não tem busca legível: DuckDuckGo (html/lite), Bing e Mojeek, com a consulta <code>site:</code>. Também sem cookies.</li>
+      <li>O Ibis não tem servidor: nada passa pelo autor.</li>
+    </ul>
+    <h2>Permissão de acesso a sites</h2>
+    <p>O acesso a sites é <strong>opcional</strong> (<code>optional_host_permissions</code>). O Firefox pergunta na hora da busca, site por site, ou uma vez só se você tocar em “Permitir todos os sites de uma vez”. A permissão serve só para a página do Ibis ler resultados: não há scripts de conteúdo, a extensão não lê nem altera as páginas que você visita. Revogue em Extensões → Ibis Search → Permissões.</p>
+    <h2>Com quem o navegador conversa — modo Vídeos</h2>
     <ul>
       <li><strong>API de dados do Google (googleapis.com)</strong>: recebe os termos da sua busca e a sua chave, para devolver os resultados. Sem cookies.</li>
       <li><strong>Player incorporado oficial (youtube-nocookie.com ou youtube.com)</strong>: carrega e toca o vídeo que você escolheu. O player é do Google e segue a <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">política de privacidade do Google</a>.</li>

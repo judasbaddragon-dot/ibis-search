@@ -3,6 +3,7 @@ export default {
   ignoreFiles: [
     'node_modules',
     'web-ext-artifacts',
+    'pacotes',
     'site',
     'scripts',
     'tests',

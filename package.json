@@ -1,20 +1,22 @@
 {
   "name": "ibis-search",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Ibis Search: extensão de Firefox de código aberto para busca avançada de vídeos, sem layout de terceiros e sem coleta de dados.",
+  "description": "Ibis Search: extensão de Firefox de código aberto para busca avançada em qualquer site e de vídeos, sem layout de terceiros e sem coleta de dados.",
   "license": "MIT",
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
+    "test:live": "node tests/live-sites.mjs",
     "lint": "web-ext lint --source-dir . --self-hosted=false",
-    "build": "web-ext build --source-dir . --overwrite-dest",
+    "build": "web-ext build --source-dir . --overwrite-dest --artifacts-dir pacotes",
     "start": "web-ext run --source-dir .",
     "start:android": "web-ext run --source-dir . -t firefox-android --android-device=AUTO",
     "icons": "node scripts/make-icons.mjs",
     "build:site": "node scripts/build-site.mjs"
   },
   "devDependencies": {
+    "jsdom": "^26.1.0",
     "web-ext": "^10.8.0"
   }
 }
